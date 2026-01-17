@@ -5,7 +5,7 @@ import { AppHeader } from '@/components/header';
 
 export const metadata: Metadata = {
   title: 'PosterPro Fútbol',
-  description: 'Create professional football match posters in minutes.',
+  description: 'Crea pósters de partidos de fútbol profesionales en minutos.',
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

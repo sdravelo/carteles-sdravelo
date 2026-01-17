@@ -36,8 +36,8 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
   const handlePdfUpload = async () => {
     if (!pdfFile) {
       toast({
-        title: 'No PDF selected',
-        description: 'Please choose a PDF file to upload.',
+        title: 'No se ha seleccionado un PDF',
+        description: 'Por favor, elige un archivo PDF para subir.',
         variant: 'destructive',
       });
       return;
@@ -53,12 +53,12 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
         // Assuming the AI returns data matching form fields
         form.reset(result.data);
         toast({
-          title: 'PDF Processed Successfully',
-          description: 'Match data has been extracted and filled into the form.',
+          title: 'PDF Procesado Correctamente',
+          description: 'Los datos del partido han sido extraídos y rellenados en el formulario.',
         });
       } else {
         toast({
-          title: 'PDF Processing Failed',
+          title: 'Falló el Procesamiento del PDF',
           description: result.error,
           variant: 'destructive',
         });
@@ -67,8 +67,8 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
     };
     reader.onerror = () => {
       toast({
-        title: 'File Read Error',
-        description: 'Could not read the selected file.',
+        title: 'Error al Leer el Archivo',
+        description: 'No se pudo leer el archivo seleccionado.',
         variant: 'destructive',
       });
       setIsProcessingPdf(false);
@@ -81,33 +81,33 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
         <Tabs defaultValue="manual">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="manual">Manual</TabsTrigger>
-            <TabsTrigger value="pdf">From PDF</TabsTrigger>
+            <TabsTrigger value="pdf">Desde PDF</TabsTrigger>
           </TabsList>
           <TabsContent value="manual" className="mt-4">
             <Card>
               <CardHeader>
-                <CardTitle>Match Details</CardTitle>
-                <CardDescription>Enter the information for the poster manually.</CardDescription>
+                <CardTitle>Detalles del Partido</CardTitle>
+                <CardDescription>Introduce la información para el póster manually.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <FormField name="jornada" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Matchday / Event Name</FormLabel>
-                    <FormControl><Input placeholder="e.g., Jornada 24" {...field} /></FormControl>
+                    <FormLabel>Jornada / Nombre del Evento</FormLabel>
+                    <FormControl><Input placeholder="Ej., Jornada 24" {...field} /></FormControl>
                   </FormItem>
                 )} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField name="teamAName" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Home Team</FormLabel>
-                      <FormControl><Input placeholder="Home Team Name" {...field} /></FormControl>
+                      <FormLabel>Equipo Local</FormLabel>
+                      <FormControl><Input placeholder="Nombre del Equipo Local" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
                   <FormField name="teamBName" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Away Team</FormLabel>
-                      <FormControl><Input placeholder="Away Team Name" {...field} /></FormControl>
+                      <FormLabel>Equipo Visitante</FormLabel>
+                      <FormControl><Input placeholder="Nombre del Equipo Visitante" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )} />
@@ -115,21 +115,21 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField name="matchDate" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Date</FormLabel>
+                      <FormLabel>Fecha</FormLabel>
                       <FormControl><Input type="date" {...field} /></FormControl>
                     </FormItem>
                   )} />
                   <FormField name="matchTime" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Time</FormLabel>
+                      <FormLabel>Hora</FormLabel>
                       <FormControl><Input type="time" {...field} /></FormControl>
                     </FormItem>
                   )} />
                 </div>
                 <FormField name="stadium" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Stadium / Location</FormLabel>
-                    <FormControl><Input placeholder="Stadium Name" {...field} /></FormControl>
+                    <FormLabel>Estadio / Ubicación</FormLabel>
+                    <FormControl><Input placeholder="Nombre del Estadio" {...field} /></FormControl>
                   </FormItem>
                 )} />
               </CardContent>
@@ -138,14 +138,14 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
           <TabsContent value="pdf" className="mt-4">
             <Card>
               <CardHeader>
-                <CardTitle>Upload PDF</CardTitle>
-                <CardDescription>Automatically extract match data from a PDF file.</CardDescription>
+                <CardTitle>Subir PDF</CardTitle>
+                <CardDescription>Extrae automáticamente los datos del partido desde un archivo PDF.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Input type="file" accept=".pdf" onChange={handlePdfFileChange} />
                 <Button type="button" onClick={handlePdfUpload} disabled={isProcessingPdf || !pdfFile} className="w-full bg-accent hover:bg-accent/90">
                   {isProcessingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
-                  {isProcessingPdf ? 'Processing...' : 'Process PDF'}
+                  {isProcessingPdf ? 'Procesando...' : 'Procesar PDF'}
                 </Button>
               </CardContent>
             </Card>
@@ -154,26 +154,26 @@ export function PosterForm({ posterType, setBackgroundImage, setSponsors }: Post
 
         <Card>
           <CardHeader>
-            <CardTitle>Images & Logos</CardTitle>
-            <CardDescription>Upload images for the poster background and team/sponsor logos.</CardDescription>
+            <CardTitle>Imágenes y Logos</CardTitle>
+            <CardDescription>Sube imágenes para el fondo del póster y los logos de equipos/patrocinadores.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label>Background Image</Label>
+              <Label>Imagen de Fondo</Label>
               <ImageUpload onUpload={setBackgroundImage} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Home Team Logo</Label>
+                <Label>Logo del Equipo Local</Label>
                 <ImageUpload onUpload={(url) => form.setValue('teamALogo', url)} />
               </div>
               <div className="space-y-2">
-                <Label>Away Team Logo</Label>
+                <Label>Logo del Equipo Visitante</Label>
                 <ImageUpload onUpload={(url) => form.setValue('teamBLogo', url)} />
               </div>
             </div>
              <div className="space-y-2">
-              <Label>Sponsor Logos</Label>
+              <Label>Logos de Patrocinadores</Label>
               <ImageUpload onUpload={setSponsors} multiple />
             </div>
           </CardContent>

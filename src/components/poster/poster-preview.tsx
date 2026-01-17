@@ -22,11 +22,11 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
   const bgImage = backgroundImage || backgroundPlaceholder?.imageUrl;
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) return 'TBD';
+    if (!dateString) return 'Por confirmar';
     const date = new Date(dateString);
     // add timezone offset to prevent off-by-one day errors
     date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat('es-ES', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -39,7 +39,7 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
       {/* Background Image and Overlay */}
       <Image
         src={bgImage || ''}
-        alt="Poster background"
+        alt="Fondo del póster"
         fill
         className="object-cover z-0"
         data-ai-hint="stadium football"
@@ -52,7 +52,7 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
         {/* Header */}
         <header className="text-center">
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight uppercase font-headline">
-                {data.jornada || 'Matchday'}
+                {data.jornada || 'Jornada'}
             </h2>
         </header>
 
@@ -61,7 +61,7 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
             <div className="grid grid-cols-3 items-center w-full gap-4">
                 <div className="flex flex-col items-center gap-3 text-center">
                     <div className="relative w-24 h-24 md:w-32 md:h-32 bg-white/10 rounded-full flex items-center justify-center p-2">
-                        {teamALogo && <Image src={teamALogo} alt={`${data.teamAName} logo`} width={128} height={128} className="object-contain" unoptimized />}
+                        {teamALogo && <Image src={teamALogo} alt={`Logo de ${data.teamAName}`} width={128} height={128} className="object-contain" unoptimized />}
                     </div>
                     <h3 className="text-lg md:text-xl font-bold font-headline text-balance">{data.teamAName}</h3>
                 </div>
@@ -72,7 +72,7 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
 
                 <div className="flex flex-col items-center gap-3 text-center">
                      <div className="relative w-24 h-24 md:w-32 md:h-32 bg-white/10 rounded-full flex items-center justify-center p-2">
-                        {teamBLogo && <Image src={teamBLogo} alt={`${data.teamBName} logo`} width={128} height={128} className="object-contain" unoptimized />}
+                        {teamBLogo && <Image src={teamBLogo} alt={`Logo de ${data.teamBName}`} width={128} height={128} className="object-contain" unoptimized />}
                     </div>
                     <h3 className="text-lg md:text-xl font-bold font-headline text-balance">{data.teamBName}</h3>
                 </div>
@@ -86,20 +86,20 @@ export function PosterPreview({ data, backgroundImage, sponsors }: PosterPreview
                     <Calendar className="w-5 h-5 text-primary shrink-0" /> <span>{formatDate(data.matchDate)}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                    <Clock className="w-5 h-5 text-primary shrink-0" /> <span>{data.matchTime || 'TBD'}</span>
+                    <Clock className="w-5 h-5 text-primary shrink-0" /> <span>{data.matchTime || 'Por confirmar'}</span>
                 </div>
                  <div className="flex items-center gap-3">
-                    <MapPin className="w-5 h-5 text-primary shrink-0" /> <span>{data.stadium || 'Location TBD'}</span>
+                    <MapPin className="w-5 h-5 text-primary shrink-0" /> <span>{data.stadium || 'Ubicación por confirmar'}</span>
                 </div>
             </div>
             
             {sponsors.length > 0 && (
                 <div className="pt-4 border-t border-white/20">
-                    <h4 className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-3">Sponsors</h4>
+                    <h4 className="text-center text-xs uppercase tracking-widest text-muted-foreground mb-3">Patrocinadores</h4>
                     <div className="flex justify-center items-center gap-4 flex-wrap">
                         {sponsors.map((sponsor, index) => (
                             <div key={index} className="relative h-8 w-20">
-                                <Image src={sponsor} alt={`Sponsor ${index + 1}`} fill className="object-contain" unoptimized />
+                                <Image src={sponsor} alt={`Patrocinador ${index + 1}`} fill className="object-contain" unoptimized />
                             </div>
                         ))}
                     </div>

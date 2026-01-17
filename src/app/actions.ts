@@ -11,6 +11,6 @@ export async function processPdf(data: { pdfDataUri: string; posterType: 'Region
         return { success: true, data: result.matchDetails };
     } catch (error) {
         console.error("Error processing PDF:", error);
-        return { success: false, error: "Failed to extract data from the PDF. Please check the file format and content." };
+        return { success: false, error: "No se pudieron extraer los datos del PDF. Por favor, comprueba el formato y el contenido del archivo." };
     }
 }

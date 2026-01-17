@@ -4,9 +4,9 @@ import Link from 'next/link';
 
 export default function Home() {
   const posterTypes = [
-    { name: 'Fútbol Base', href: '/futbol-base', description: 'Create posters for youth leagues.' },
-    { name: 'Juvenil', href: '/juvenil', description: 'Design posters for junior division matches.' },
-    { name: 'Regional', href: '/regional', description: 'Generate posters for regional league games.' },
+    { name: 'Fútbol Base', href: '/futbol-base', description: 'Crea pósters para ligas infantiles.' },
+    { name: 'Juvenil', href: '/juvenil', description: 'Diseña pósters para partidos de división juvenil.' },
+    { name: 'Regional', href: '/regional', description: 'Genera pósters para partidos de ligas regionales.' },
   ];
 
   return (
@@ -18,7 +18,7 @@ export default function Home() {
               PosterPro Fútbol
             </h1>
             <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl text-balance">
-              Create professional football match posters in minutes. Choose your league type, upload your data, and get a stunning design instantly.
+              Crea pósters de partidos de fútbol profesionales en minutos. Elige tu tipo de liga, sube tus datos y obtén un diseño impresionante al instante.
             </p>
           </div>
         </div>

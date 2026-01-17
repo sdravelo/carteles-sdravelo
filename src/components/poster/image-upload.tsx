@@ -65,9 +65,9 @@ export default function ImageUpload({ onUpload, multiple = false }: ImageUploadP
           <div className="flex flex-col items-center justify-center pt-5 pb-6">
             <UploadCloud className="w-8 h-8 mb-2 text-muted-foreground" />
             <p className="mb-2 text-sm text-muted-foreground">
-              <span className="font-semibold">Click to upload</span> or drag and drop
+              <span className="font-semibold">Haz clic para subir</span> o arrastra y suelta
             </p>
-            <p className="text-xs text-muted-foreground">PNG, JPG, or WEBP</p>
+            <p className="text-xs text-muted-foreground">PNG, JPG, o WEBP</p>
           </div>
           <Input
             id={`dropzone-file-${multiple}`}
@@ -85,7 +85,7 @@ export default function ImageUpload({ onUpload, multiple = false }: ImageUploadP
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
             {previews.map((src, index) => (
               <div key={index} className="relative group aspect-square">
-                <Image src={src} alt={`Preview ${index}`} fill className="object-cover rounded-md" />
+                <Image src={src} alt={`Vista previa ${index}`} fill className="object-cover rounded-md" />
                 <Button
                   variant="destructive"
                   size="icon"
@@ -98,7 +98,7 @@ export default function ImageUpload({ onUpload, multiple = false }: ImageUploadP
             ))}
           </div>
           <Button variant="outline" size="sm" onClick={clearAll} className="w-full">
-            Clear all
+            Limpiar todo
           </Button>
         </div>
       )}

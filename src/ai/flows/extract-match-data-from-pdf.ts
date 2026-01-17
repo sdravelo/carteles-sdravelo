@@ -14,14 +14,14 @@ const ExtractMatchDataFromPDFInputSchema = z.object({
   pdfDataUri: z
     .string()
     .describe(
-      'The PDF document as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.' 
+      "El documento PDF como un data URI que debe incluir un tipo MIME y usar codificación Base64. Formato esperado: 'data:<mimetype>;base64,<encoded_data>'." 
     ),
-  posterType: z.enum(['Regional', 'Juvenil', 'Fútbol Base']).describe('The type of poster to generate.'),
+  posterType: z.enum(['Regional', 'Juvenil', 'Fútbol Base']).describe('El tipo de póster a generar.'),
 });
 export type ExtractMatchDataFromPDFInput = z.infer<typeof ExtractMatchDataFromPDFInputSchema>;
 
 const ExtractMatchDataFromPDFOutputSchema = z.object({
-  matchDetails: z.record(z.string(), z.any()).describe('Extracted match details for the specified poster type.'),
+  matchDetails: z.record(z.string(), z.any()).describe('Detalles del partido extraídos para el tipo de póster especificado.'),
 });
 export type ExtractMatchDataFromPDFOutput = z.infer<typeof ExtractMatchDataFromPDFOutputSchema>;
 
@@ -33,20 +33,20 @@ const extractMatchDataPrompt = ai.definePrompt({
   name: 'extractMatchDataPrompt',
   input: {schema: ExtractMatchDataFromPDFInputSchema},
   output: {schema: ExtractMatchDataFromPDFOutputSchema},
-  prompt: `You are an expert data extractor specializing in extracting football match details from PDF documents.
+  prompt: `Eres un experto extractor de datos especializado en extraer detalles de partidos de fútbol de documentos PDF.
 
-  The user will upload a PDF document containing match data. Your task is to extract the relevant information and return it as a JSON object.
+  El usuario subirá un documento PDF que contiene datos del partido. Tu tarea es extraer la información relevante y devolverla como un objeto JSON.
 
-  The type of poster to generate is: {{{posterType}}}.
+  El tipo de póster a generar es: {{{posterType}}}.
 
-  Based on the poster type, extract the following information:
-  - For Regional posters: [List specific fields to extract].
-  - For Juvenil posters: [List specific fields to extract].
-  - For Fútbol Base posters: [List specific fields to extract].
+  Basado en el tipo de póster, extrae la siguiente información:
+  - Para pósters Regionales: [Lista de campos específicos a extraer].
+  - Para pósters Juveniles: [Lista de campos específicos a extraer].
+  - Para pósters de Fútbol Base: [Lista de campos específicos a extraer].
 
-  Ensure that the extracted information is accurate and well-formatted.
+  Asegúrate de que la información extraída sea precisa y esté bien formateada.
 
-  PDF Content: {{media url=pdfDataUri}}
+  Contenido del PDF: {{media url=pdfDataUri}}
   `,
 });
 
