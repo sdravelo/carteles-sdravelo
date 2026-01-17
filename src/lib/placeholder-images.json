@@ -1,3 +1,22 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "team-crest-placeholder",
+      "description": "A placeholder image for a team crest.",
+      "imageUrl": "https://images.unsplash.com/photo-1763656813028-3eb492fa7bcf?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx0ZWFtJTIwY3Jlc3R8ZW58MHx8fHwxNzY4NjcxNDcxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "team crest"
+    },
+    {
+      "id": "background-placeholder",
+      "description": "A placeholder for a poster background",
+      "imageUrl": "https://images.unsplash.com/photo-1487466365202-1afdb86c764e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxzdGFkaXVtJTIwZm9vdGJhbGx8ZW58MHx8fHwxNzY4NjA0MDcwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "stadium football"
+    },
+    {
+      "id": "sponsor-placeholder",
+      "description": "A placeholder for a sponsor logo",
+      "imageUrl": "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjb21wYW55JTIwbG9nb3xlbnwwfHx8fDE3Njg2MTU0MTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "company logo"
+    }
+  ]
 }

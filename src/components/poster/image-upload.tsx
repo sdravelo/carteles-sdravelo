@@ -1,0 +1,107 @@
+'use client';
+
+import { UploadCloud, X } from 'lucide-react';
+import Image from 'next/image';
+import { useCallback, useState, useEffect } from 'react';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+
+interface ImageUploadProps {
+  onUpload: (url: string | null | string[]) => void;
+  multiple?: boolean;
+}
+
+export default function ImageUpload({ onUpload, multiple = false }: ImageUploadProps) {
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files) {
+      const fileArray = Array.from(files);
+      const newPreviews = fileArray.map(file => URL.createObjectURL(file));
+
+      if (multiple) {
+        const updatedPreviews = [...previews, ...newPreviews];
+        setPreviews(updatedPreviews);
+        onUpload(updatedPreviews);
+      } else {
+        setPreviews(newPreviews);
+        onUpload(newPreviews[0] || null);
+      }
+    }
+  };
+
+  const removePreview = (index: number) => {
+    const updatedPreviews = previews.filter((_, i) => i !== index);
+    setPreviews(updatedPreviews);
+    if (multiple) {
+      onUpload(updatedPreviews);
+    } else {
+      onUpload(null);
+    }
+  };
+
+  const clearAll = () => {
+    setPreviews([]);
+    onUpload(multiple ? [] : null);
+  };
+  
+  if (!isClient) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="relative flex items-center justify-center w-full">
+        <label
+          htmlFor={`dropzone-file-${multiple}`}
+          className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted transition-colors"
+        >
+          <div className="flex flex-col items-center justify-center pt-5 pb-6">
+            <UploadCloud className="w-8 h-8 mb-2 text-muted-foreground" />
+            <p className="mb-2 text-sm text-muted-foreground">
+              <span className="font-semibold">Click to upload</span> or drag and drop
+            </p>
+            <p className="text-xs text-muted-foreground">PNG, JPG, or WEBP</p>
+          </div>
+          <Input
+            id={`dropzone-file-${multiple}`}
+            type="file"
+            className="hidden"
+            accept="image/png, image/jpeg, image/webp"
+            multiple={multiple}
+            onChange={handleFileChange}
+          />
+        </label>
+      </div>
+
+      {previews.length > 0 && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+            {previews.map((src, index) => (
+              <div key={index} className="relative group aspect-square">
+                <Image src={src} alt={`Preview ${index}`} fill className="object-cover rounded-md" />
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => removePreview(index)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" onClick={clearAll} className="w-full">
+            Clear all
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
