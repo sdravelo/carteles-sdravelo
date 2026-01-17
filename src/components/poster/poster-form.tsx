@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, UploadCloud } from 'lucide-react';
 import ImageUpload from './image-upload';
+import { Label } from '@/components/ui/label';
 
 interface PosterFormProps {
   posterType: PosterType;
