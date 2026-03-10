@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview Extrae resultados de partidos de una imagen.
+ * @fileOverview Extrae resultados de partidos de una imagen para el cartel de la jornada.
  */
 
 import {ai} from '@/ai/genkit';
@@ -24,7 +24,7 @@ const MatchResultSchema = z.object({
 });
 
 const ExtractResultsFromImageOutputSchema = z.object({
-  partidos: z.array(MatchResultSchema).describe('Lista de partidos extraídos con sus resultados.'),
+  partidos: z.array(MatchResultSchema).describe('Lista de exactamente 8 partidos extraídos con sus resultados.'),
 });
 export type ExtractResultsFromImageOutput = z.infer<typeof ExtractResultsFromImageOutputSchema>;
 
@@ -36,9 +36,19 @@ const extractResultsPrompt = ai.definePrompt({
   name: 'extractResultsPrompt',
   input: {schema: ExtractResultsFromImageInputSchema},
   output: {schema: ExtractResultsFromImageOutputSchema},
-  prompt: `Eres un experto analista deportivo. Tu tarea es mirar la imagen proporcionada y extraer los resultados de los partidos de fútbol que aparecen en ella.
+  prompt: `Eres un experto analista deportivo. Tu tarea es mirar la imagen proporcionada y extraer los resultados de los partidos de fútbol.
 
-  Busca nombres de equipos y sus respectivos marcadores. Devuelve una lista de objetos, cada uno con el nombre del equipo local, su resultado, el resultado del visitante y el nombre del equipo visitante.
+  Necesitamos extraer exactamente 8 partidos para completar el cartel de la jornada.
+  Busca nombres de equipos y sus marcadores (goles). 
+
+  Devuelve una lista de 8 objetos, cada uno con:
+  - equipoLocal
+  - resultadoLocal
+  - resultadoVisitante
+  - equipoVisitante
+
+  Si hay menos de 8 partidos, deja los campos de los sobrantes vacíos o con "-". 
+  Intenta seguir el orden de arriba a abajo tal como aparecen en la imagen.
 
   Imagen: {{media url=imageDataUri}}
   `,

@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
 import { ResultsFormData } from './results-editor';
 import { Button } from '@/components/ui/button';
-import { Download, Loader2 } from 'lucide-react';
+import { Download, Loader2, AlertCircle } from 'lucide-react';
 import { toJpeg } from 'html-to-image';
-import { useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface ResultsPreviewProps {
   data: ResultsFormData;
@@ -45,13 +45,19 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     }
   };
 
-  // Coordenadas Y para las 8 filas
-  const yCoords = [350, 430, 510, 590, 670, 750, 830, 910];
+  // Coordenadas Y exactas proporcionadas para las 8 filas
+  const yCoords = [360, 440, 520, 600, 680, 760, 840, 920];
+  
+  // Coordenadas X exactas:
+  // Equipo Local -> X = 200 (Alineado Derecha)
+  // Resultado Local -> X = 505 (Centrado)
+  // Resultado Visitante -> X = 575 (Centrado)
+  // Equipo Visitante -> X = 880 (Alineado Izquierda)
 
   return (
     <div className="flex flex-col items-center gap-6">
       {/* Contenedor de previsualización escalado para la interfaz web */}
-      <div className="relative border shadow-xl bg-neutral-800 overflow-hidden" style={{ width: '400px', height: '400px' }}>
+      <div className="relative border-4 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-md" style={{ width: '400px', height: '400px' }}>
         <div 
           ref={previewRef}
           className="relative w-[1080px] h-[1080px] bg-neutral-900 origin-top-left"
@@ -72,63 +78,67 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
               const y = yCoords[index];
               return (
                 <div key={index} className="absolute w-full" style={{ top: `${y}px`, height: '60px' }}>
-                  {/* Equipo Local - X = 180, Alineado derecha */}
+                  {/* Equipo Local - X = 200, Alineado derecha */}
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '40px', 
-                      width: '420px', // De 40 a 460 (cerca de 500)
+                      left: '0px', 
+                      width: '200px', // Ocupa hasta el X=200
                       textAlign: 'right',
                       fontSize: '38px',
                       lineHeight: '60px',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis'
+                      textOverflow: 'ellipsis',
+                      fontFamily: 'PT Sans, sans-serif'
                     }}
                   >
                     {partido.equipoLocal}
                   </div>
 
-                  {/* Resultado Local - X = 500, Centrado */}
+                  {/* Resultado Local - X = 505, Centrado */}
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '470px', 
+                      left: '475px', // Centrado en 505 (505 - 30)
                       width: '60px',
                       textAlign: 'center',
                       fontSize: '42px',
-                      lineHeight: '60px'
+                      lineHeight: '60px',
+                      fontFamily: 'PT Sans, sans-serif'
                     }}
                   >
                     {partido.resultadoLocal}
                   </div>
 
-                  {/* Resultado Visitante - X = 580, Centrado */}
+                  {/* Resultado Visitante - X = 575, Centrado */}
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '550px', 
+                      left: '545px', // Centrado en 575 (575 - 30)
                       width: '60px',
                       textAlign: 'center',
                       fontSize: '42px',
-                      lineHeight: '60px'
+                      lineHeight: '60px',
+                      fontFamily: 'PT Sans, sans-serif'
                     }}
                   >
                     {partido.resultadoVisitante}
                   </div>
 
-                  {/* Equipo Visitante - X = 900, Alineado izquierda */}
+                  {/* Equipo Visitante - X = 880, Alineado izquierda */}
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '620px', // Comienza después de los marcadores
-                      width: '420px',
+                      left: '880px', // Empieza en X=880
+                      width: '200px',
                       textAlign: 'left',
                       fontSize: '38px',
                       lineHeight: '60px',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis'
+                      textOverflow: 'ellipsis',
+                      fontFamily: 'PT Sans, sans-serif'
                     }}
                   >
                     {partido.equipoVisitante}
@@ -141,20 +151,28 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
       </div>
 
       <div className="w-full max-w-sm space-y-4">
+        {!backgroundImage && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Falta el fondo</AlertTitle>
+            <AlertDescription>
+              Debes subir una imagen de fondo (1080x1080) para poder exportar el cartel.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Button 
           onClick={handleExport} 
           disabled={!backgroundImage || isExporting}
-          className="w-full h-12 text-lg font-bold bg-accent hover:bg-accent/90"
+          className="w-full h-14 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg transition-all"
         >
-          {isExporting ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Download className="mr-2 h-5 w-5" />}
-          {isExporting ? 'Exportando...' : 'EXPORTAR CARTEL (JPG)'}
+          {isExporting ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Download className="mr-2 h-6 w-6" />}
+          {isExporting ? 'GENERANDO...' : 'EXPORTAR CARTEL (JPG)'}
         </Button>
         
-        {!backgroundImage && (
-          <p className="text-sm text-center text-destructive font-medium">
-            ⚠️ Debes subir una imagen de fondo para poder exportar.
-          </p>
-        )}
+        <p className="text-xs text-center text-muted-foreground">
+          Formato optimizado para Instagram (1080x1080 px, Alta Calidad)
+        </p>
       </div>
     </div>
   );
