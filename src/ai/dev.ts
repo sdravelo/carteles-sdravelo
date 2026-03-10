@@ -1,4 +1,6 @@
+
 import { config } from 'dotenv';
 config();
 
 import '@/ai/flows/extract-match-data-from-pdf.ts';
+import '@/ai/flows/extract-results-from-image.ts';

@@ -1,6 +1,8 @@
+
 'use server';
 
 import { extractMatchDataFromPDF } from '@/ai/flows/extract-match-data-from-pdf';
+import { extractResultsFromImage } from '@/ai/flows/extract-results-from-image';
 
 export async function processPdf(data: { pdfDataUri: string; posterType: 'Regional' | 'Juvenil' | 'Fútbol Base' }) {
     try {
@@ -12,5 +14,17 @@ export async function processPdf(data: { pdfDataUri: string; posterType: 'Region
     } catch (error) {
         console.error("Error processing PDF:", error);
         return { success: false, error: "No se pudieron extraer los datos del PDF. Por favor, comprueba el formato y el contenido del archivo." };
+    }
+}
+
+export async function processResultsImage(data: { imageDataUri: string }) {
+    try {
+        const result = await extractResultsFromImage({
+            imageDataUri: data.imageDataUri,
+        });
+        return { success: true, data: result.partidos };
+    } catch (error) {
+        console.error("Error processing results image:", error);
+        return { success: false, error: "No se pudieron extraer los resultados de la imagen. Por favor, inténtalo de nuevo con una imagen más clara." };
     }
 }
