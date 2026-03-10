@@ -43,8 +43,8 @@ export function ResultsEditor() {
       partidos: categoriasFijas.map((cat) => ({
         categoria: cat,
         equipoLocal: '',
-        resultadoLocal: '-',
-        resultadoVisitante: '-',
+        resultadoLocal: '',
+        resultadoVisitante: '',
         equipoVisitante: '',
       })),
     },
@@ -75,7 +75,7 @@ export function ResultsEditor() {
                 <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">4</div>
                 <h2 className="text-xl font-bold font-headline">Vista previa del cartel</h2>
               </div>
-              <Card className="p-8 bg-card border-2 border-primary/10 shadow-xl">
+              <Card className="p-8 bg-card border-2 border-primary/10 shadow-xl min-h-[500px] flex items-center justify-center">
                 <ResultsPreview 
                   data={formData} 
                   backgroundImage={backgroundImage} 

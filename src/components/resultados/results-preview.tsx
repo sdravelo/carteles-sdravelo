@@ -4,7 +4,7 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { ResultsFormData } from './results-editor';
 import { Button } from '@/components/ui/button';
-import { Download, Loader2, AlertCircle } from 'lucide-react';
+import { Download, Loader2, AlertCircle, ImageIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface ResultsPreviewProps {
@@ -54,7 +54,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     boxH: number,
     startFontSize = 24
   ) => {
-    if (!text) return;
+    if (!text || text === "-") return; // No dibujar si está vacío o es un guión por defecto
     const fittedSize = fitText(ctx, text, boxW - 10, startFontSize, 16);
     ctx.font = `700 ${fittedSize}px "Arial Narrow", Arial, sans-serif`;
     ctx.fillStyle = "#ffffff";
@@ -63,17 +63,39 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2);
   };
 
+  const renderTexts = useCallback((ctx: CanvasRenderingContext2D) => {
+    ROWS.forEach((row, i) => {
+      const match = data.partidos[i];
+      if (!match) return;
+
+      // Dibujar Categoría (Solo si hay datos en la fila para no ensuciar el diseño)
+      const hasAnyData = match.equipoLocal || match.equipoVisitante || match.resultadoLocal || match.resultadoVisitante;
+      if (hasAnyData) {
+        ctx.font = `700 18px "Arial Narrow", Arial, sans-serif`;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(row.category, 540, row.yCategory);
+
+        // Dibujar Datos del Partido
+        drawCenteredTextInBox(ctx, match.equipoLocal || "", BOXES.homeTeam.x, row.yData - 22, BOXES.homeTeam.w, BOXES.homeTeam.h, 24);
+        drawCenteredTextInBox(ctx, String(match.resultadoLocal || ""), BOXES.homeGoals.x, row.yData - 22, BOXES.homeGoals.w, BOXES.homeGoals.h, 28);
+        drawCenteredTextInBox(ctx, String(match.resultadoVisitante || ""), BOXES.awayGoals.x, row.yData - 22, BOXES.awayGoals.w, BOXES.awayGoals.h, 28);
+        drawCenteredTextInBox(ctx, match.equipoVisitante || "", BOXES.awayTeam.x, row.yData - 22, BOXES.awayTeam.w, BOXES.awayTeam.h, 24);
+      }
+    });
+  }, [data]);
+
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar canvas
+    // Limpiar canvas completamente
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#171717"; // Fondo neutro oscuro por si no hay imagen
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+    // Solo dibujar si existe fondo
     if (backgroundImage) {
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -83,33 +105,13 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         renderTexts(ctx);
         setImageLoaded(true);
       };
+      img.onerror = () => {
+        setImageLoaded(false);
+      };
     } else {
-      renderTexts(ctx);
       setImageLoaded(false);
     }
-  }, [backgroundImage, data]);
-
-  const renderTexts = (ctx: CanvasRenderingContext2D) => {
-    ROWS.forEach((row, i) => {
-      const match = data.partidos[i];
-      if (!match) return;
-
-      // Dibujar Categoría (opcional, si el fondo no la tiene, pero según tu esquema la dibujamos)
-      // Usamos un tamaño más pequeño para la categoría
-      ctx.font = `700 18px "Arial Narrow", Arial, sans-serif`;
-      ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      // Centrado horizontal en el cartel (1080/2 = 540)
-      ctx.fillText(row.category, 540, row.yCategory);
-
-      // Dibujar Datos del Partido
-      drawCenteredTextInBox(ctx, match.equipoLocal || "", BOXES.homeTeam.x, row.yData - 22, BOXES.homeTeam.w, BOXES.homeTeam.h, 24);
-      drawCenteredTextInBox(ctx, String(match.resultadoLocal || "-"), BOXES.homeGoals.x, row.yData - 22, BOXES.homeGoals.w, BOXES.homeGoals.h, 28);
-      drawCenteredTextInBox(ctx, String(match.resultadoVisitante || "-"), BOXES.awayGoals.x, row.yData - 22, BOXES.awayGoals.w, BOXES.awayGoals.h, 28);
-      drawCenteredTextInBox(ctx, match.equipoVisitante || "", BOXES.awayTeam.x, row.yData - 22, BOXES.awayTeam.w, BOXES.awayTeam.h, 24);
-    });
-  };
+  }, [backgroundImage, renderTexts]);
 
   useEffect(() => {
     drawCanvas();
@@ -134,22 +136,31 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
   };
 
   return (
-    <div className="flex flex-col items-center gap-8">
-      {/* Vista Previa del Canvas */}
-      <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl" style={{ width: '400px', height: '400px' }}>
-        <canvas
-          ref={canvasRef}
-          width={1080}
-          height={1080}
-          className="absolute top-0 left-0 origin-top-left"
-          style={{ transform: 'scale(0.37037)', width: '1080px', height: '1080px' }}
-        />
+    <div className="flex flex-col items-center gap-8 w-full">
+      {/* Vista Previa del Canvas o Placeholder */}
+      <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-[400px] h-[400px]">
+        {backgroundImage ? (
+          <canvas
+            ref={canvasRef}
+            width={1080}
+            height={1080}
+            className="absolute top-0 left-0 origin-top-left"
+            style={{ transform: 'scale(0.37037)', width: '1080px', height: '1080px' }}
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
+            <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
+            <p className="text-sm text-muted-foreground font-medium leading-relaxed">
+              Sube un fondo en la <span className="text-primary font-bold">Sección 1</span> para generar la vista previa del cartel
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Botón Exportar */}
       <div className="w-full max-w-sm space-y-4">
         {!backgroundImage && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Falta el fondo</AlertTitle>
             <AlertDescription>
@@ -160,7 +171,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
         <Button 
           onClick={handleExport} 
-          disabled={!backgroundImage || isExporting}
+          disabled={!backgroundImage || !imageLoaded || isExporting}
           className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
         >
           {isExporting ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Download className="mr-2 h-6 w-6" />}
