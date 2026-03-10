@@ -11,24 +11,25 @@ interface ResultsPreviewProps {
   backgroundImage: string | null;
 }
 
-// Coordenadas verticales EXACTAS para los datos de los 8 partidos
+// COORDENADAS CORREGIDAS: Bajamos los textos para que queden DEBAJO de la categoría
+// Se ha sumado un offset para que coincidan con el hueco inferior de cada fila
 const ROWS = [
-  { yData: 250 },
-  { yData: 330 },
-  { yData: 410 },
-  { yData: 490 },
-  { yData: 570 },
-  { yData: 650 },
-  { yData: 730 },
-  { yData: 810 },
+  { yData: 290 }, // Fila 1: Antes 250
+  { yData: 370 }, // Fila 2: Antes 330
+  { yData: 450 }, // Fila 3: Antes 410
+  { yData: 530 }, // Fila 4: Antes 490
+  { yData: 610 }, // Fila 5: Antes 570
+  { yData: 690 }, // Fila 6: Antes 650
+  { yData: 770 }, // Fila 7: Antes 730
+  { yData: 850 }, // Fila 8: Antes 810
 ];
 
-// Zonas de dibujo (cajas) para cada columna
+// CAJAS DE POSICIONAMIENTO AJUSTADAS: Para un centrado perfecto en los huecos
 const BOXES = {
-  homeTeam:   { x: 40,  w: 380, h: 40 },
-  homeGoals:  { x: 470, w: 60,  h: 40 },
-  awayGoals:  { x: 550, w: 60,  h: 40 },
-  awayTeam:   { x: 650, w: 380, h: 40 },
+  homeTeam:   { x: 20,  w: 450, h: 44 }, // Más ancho para mejor centrado
+  homeGoals:  { x: 480, w: 55,  h: 44 }, // Ajustado al hueco del marcador
+  awayGoals:  { x: 545, w: 55,  h: 44 }, // Ajustado al hueco del marcador
+  awayTeam:   { x: 610, w: 450, h: 44 }, // Más ancho para mejor centrado
 };
 
 export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
@@ -66,20 +67,20 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     
-    // Dibujamos en el centro de la caja
+    // Dibujamos en el centro exacto de la caja
     ctx.fillText(String(text), boxX + boxW / 2, boxY + boxH / 2);
   };
 
   const renderTexts = useCallback((ctx: CanvasRenderingContext2D) => {
-    // IMPORTANTE: SOLO DIBUJAMOS DATOS, NO CATEGORÍAS
+    // IMPORTANTE: NO DIBUJAMOS CATEGORÍAS, YA ESTÁN EN EL FONDO
     ROWS.forEach((row, i) => {
       const match = data.partidos[i];
       if (!match) return;
 
-      // Calculamos la posición Y de la caja basándonos en yData
-      const boxY = row.yData - 20;
+      // Calculamos el inicio Y de la caja basándonos en yData (centro)
+      const boxY = row.yData - 22;
 
-      // 1. Equipo Local (Centrado en su caja, 26px)
+      // 1. Equipo Local (Centrado en su zona izquierda)
       drawCenteredText(
         ctx, 
         match.equipoLocal || "", 
@@ -90,7 +91,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         26
       );
 
-      // 2. Goles Local (Centrado en su caja, 30px)
+      // 2. Goles Local (Centrado en su hueco)
       drawCenteredText(
         ctx, 
         String(match.resultadoLocal ?? ""), 
@@ -101,7 +102,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         30
       );
 
-      // 3. Goles Visitante (Centrado en su caja, 30px)
+      // 3. Goles Visitante (Centrado en su hueco)
       drawCenteredText(
         ctx, 
         String(match.resultadoVisitante ?? ""), 
@@ -112,7 +113,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         30
       );
 
-      // 4. Equipo Visitante (Centrado en su caja, 26px)
+      // 4. Equipo Visitante (Centrado en su zona derecha)
       drawCenteredText(
         ctx, 
         match.equipoVisitante || "", 
