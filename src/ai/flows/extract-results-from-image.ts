@@ -24,7 +24,7 @@ const MatchResultSchema = z.object({
 });
 
 const ExtractResultsFromImageOutputSchema = z.object({
-  partidos: z.array(MatchResultSchema).describe('Lista de exactamente 8 partidos extraídos con sus resultados.'),
+  partidos: z.array(MatchResultSchema).describe('Lista de partidos extraídos (máximo 8).'),
 });
 export type ExtractResultsFromImageOutput = z.infer<typeof ExtractResultsFromImageOutputSchema>;
 
@@ -38,16 +38,18 @@ const extractResultsPrompt = ai.definePrompt({
   output: {schema: ExtractResultsFromImageOutputSchema},
   prompt: `Eres un experto analista deportivo. Tu tarea es mirar la imagen proporcionada y extraer los resultados de los partidos de fútbol.
 
-  Necesitamos extraer exactamente 8 partidos para completar el cartel de la jornada.
   Busca nombres de equipos y sus marcadores (goles). 
+  Ejemplo de formato que podrías ver en la imagen: "S.D. Ravelo 6 - 4 C.D. Verdellada".
 
-  Devuelve una lista de 8 objetos, cada uno con:
-  - equipoLocal
-  - resultadoLocal
-  - resultadoVisitante
-  - equipoVisitante
+  Necesitamos extraer los datos para rellenar un cartel de hasta 8 partidos.
+  
+  Devuelve una lista de objetos, cada uno con:
+  - equipoLocal: Nombre del primer equipo.
+  - resultadoLocal: Sus goles (solo el número).
+  - resultadoVisitante: Los goles del segundo equipo (solo el número).
+  - equipoVisitante: Nombre del segundo equipo.
 
-  Si hay menos de 8 partidos, deja los campos de los sobrantes vacíos o con "-". 
+  Si detectas menos de 8 partidos, devuelve solo los que encuentres. No inventes datos.
   Intenta seguir el orden de arriba a abajo tal como aparecen en la imagen.
 
   Imagen: {{media url=imageDataUri}}

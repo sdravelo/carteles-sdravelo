@@ -23,7 +23,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     
     setIsExporting(true);
     try {
-      // Exportamos a tamaño real 1080x1080
       const dataUrl = await toJpeg(previewRef.current, {
         quality: 0.95,
         width: 1080,
@@ -45,23 +44,16 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     }
   };
 
-  // Coordenadas Y exactas proporcionadas para las 8 filas
   const yCoords = [360, 440, 520, 600, 680, 760, 840, 920];
   
-  // Coordenadas X exactas:
-  // Equipo Local -> X = 200 (Alineado Derecha)
-  // Resultado Local -> X = 505 (Centrado)
-  // Resultado Visitante -> X = 575 (Centrado)
-  // Equipo Visitante -> X = 880 (Alineado Izquierda)
-
   return (
-    <div className="flex flex-col items-center gap-6">
-      {/* Contenedor de previsualización escalado para la interfaz web */}
-      <div className="relative border-4 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-md" style={{ width: '400px', height: '400px' }}>
+    <div className="flex flex-col items-center gap-8">
+      {/* SECCIÓN 4: VISTA PREVIA (dentro del contenedor) */}
+      <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl" style={{ width: '400px', height: '400px' }}>
         <div 
           ref={previewRef}
           className="relative w-[1080px] h-[1080px] bg-neutral-900 origin-top-left"
-          style={{ transform: 'scale(0.37037)' }} // 400 / 1080 = 0.37037
+          style={{ transform: 'scale(0.37037)' }} 
         >
           {backgroundImage && (
             <Image
@@ -83,7 +75,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
                     className="absolute text-white font-bold" 
                     style={{ 
                       left: '0px', 
-                      width: '200px', // Ocupa hasta el X=200
+                      width: '200px', 
                       textAlign: 'right',
                       fontSize: '38px',
                       lineHeight: '60px',
@@ -100,10 +92,10 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '475px', // Centrado en 505 (505 - 30)
+                      left: '475px', 
                       width: '60px',
                       textAlign: 'center',
-                      fontSize: '42px',
+                      fontSize: '44px',
                       lineHeight: '60px',
                       fontFamily: 'PT Sans, sans-serif'
                     }}
@@ -115,10 +107,10 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '545px', // Centrado en 575 (575 - 30)
+                      left: '545px', 
                       width: '60px',
                       textAlign: 'center',
-                      fontSize: '42px',
+                      fontSize: '44px',
                       lineHeight: '60px',
                       fontFamily: 'PT Sans, sans-serif'
                     }}
@@ -130,7 +122,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
                   <div 
                     className="absolute text-white font-bold" 
                     style={{ 
-                      left: '880px', // Empieza en X=880
+                      left: '880px', 
                       width: '200px',
                       textAlign: 'left',
                       fontSize: '38px',
@@ -150,13 +142,19 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         </div>
       </div>
 
+      {/* SECCIÓN 5: BOTÓN EXPORTAR */}
       <div className="w-full max-w-sm space-y-4">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">5</div>
+          <h2 className="text-xl font-bold font-headline">Exportar cartel</h2>
+        </div>
+
         {!backgroundImage && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Falta el fondo</AlertTitle>
             <AlertDescription>
-              Debes subir una imagen de fondo (1080x1080) para poder exportar el cartel.
+              Debes subir una imagen de fondo para poder exportar el cartel final.
             </AlertDescription>
           </Alert>
         )}
@@ -164,14 +162,14 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         <Button 
           onClick={handleExport} 
           disabled={!backgroundImage || isExporting}
-          className="w-full h-14 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg transition-all"
+          className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
         >
           {isExporting ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Download className="mr-2 h-6 w-6" />}
-          {isExporting ? 'GENERANDO...' : 'EXPORTAR CARTEL (JPG)'}
+          {isExporting ? 'GENERANDO...' : 'EXPORTAR JPG'}
         </Button>
         
-        <p className="text-xs text-center text-muted-foreground">
-          Formato optimizado para Instagram (1080x1080 px, Alta Calidad)
+        <p className="text-xs text-center text-muted-foreground italic">
+          Optimizado para Instagram (1080x1080 px, Alta Calidad)
         </p>
       </div>
     </div>

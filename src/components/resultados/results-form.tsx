@@ -7,11 +7,10 @@ import { ResultsFormData } from './results-editor';
 import { processResultsImage } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, UploadCloud } from 'lucide-react';
+import { Loader2, ImageIcon, UploadCloud, Users, Hash } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -54,17 +53,16 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
       const imageDataUri = reader.result as string;
       const result = await processResultsImage({ imageDataUri });
       if (result.success && result.data) {
-        // Mapear los datos de la IA a nuestro formulario
         const currentPartidos = form.getValues('partidos');
         const updatedPartidos = currentPartidos.map((p, index) => {
           const aiMatch = result.data[index];
           if (aiMatch) {
             return {
               ...p,
-              equipoLocal: aiMatch.equipoLocal,
-              resultadoLocal: aiMatch.resultadoLocal,
-              resultadoVisitante: aiMatch.resultadoVisitante,
-              equipoVisitante: aiMatch.equipoVisitante,
+              equipoLocal: aiMatch.equipoLocal || p.equipoLocal,
+              resultadoLocal: aiMatch.resultadoLocal || p.resultadoLocal,
+              resultadoVisitante: aiMatch.resultadoVisitante || p.resultadoVisitante,
+              equipoVisitante: aiMatch.equipoVisitante || p.equipoVisitante,
             };
           }
           return p;
@@ -73,7 +71,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
         form.setValue('partidos', updatedPartidos);
         toast({
           title: 'Resultados Extraídos',
-          description: 'Se han procesado los datos de la imagen correctamente.',
+          description: 'Se han detectado los equipos y marcadores correctamente.',
         });
       } else {
         toast({
@@ -87,116 +85,120 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Imagen de Fondo</CardTitle>
-          <CardDescription>Sube el diseño base (1080x1080) sobre el que se colocarán los resultados.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ImageUpload onUpload={setBackgroundImage} />
-        </CardContent>
-      </Card>
+    <div className="space-y-10">
+      {/* SECCIÓN 1: SUBIR FONDO */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">1</div>
+          <h2 className="text-xl font-bold font-headline">Subir fondo del cartel</h2>
+        </div>
+        <Card className="border-2 border-dashed">
+          <CardContent className="pt-6">
+            <ImageUpload onUpload={setBackgroundImage} />
+            <p className="text-xs text-muted-foreground mt-2 text-center">Formato recomendado: 1080x1080 px (PNG/JPG)</p>
+          </CardContent>
+        </Card>
+      </section>
 
-      <Tabs defaultValue="manual">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="manual">Entrada Manual</TabsTrigger>
-          <TabsTrigger value="ai">Carga por Imagen (IA)</TabsTrigger>
-        </TabsList>
+      {/* SECCIÓN 2: SUBIR IMAGEN CON RESULTADOS */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">2</div>
+          <h2 className="text-xl font-bold font-headline">Subir imagen con resultados (IA)</h2>
+        </div>
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="results-image" className="text-sm font-medium">Captura de pantalla o foto de marcadores</Label>
+              <Input id="results-image" type="file" accept="image/*" onChange={handleImageFileChange} className="cursor-pointer" />
+            </div>
+            <Button 
+              type="button" 
+              onClick={handleAIProcess} 
+              disabled={isProcessingImage || !resultsImageFile}
+              className="w-full bg-accent hover:bg-accent/90 transition-all shadow-md"
+            >
+              {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
+              {isProcessingImage ? 'Analizando imagen...' : 'Detección automática de resultados'}
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
 
-        <TabsContent value="manual" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Resultados de la Jornada</CardTitle>
-              <CardDescription>Completa los equipos y marcadores para cada categoría.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Accordion type="single" collapsible className="w-full">
-                {fields.map((field, index) => (
-                  <AccordionItem key={field.id} value={`item-${index}`}>
-                    <AccordionTrigger className="text-sm font-semibold">
+      {/* SECCIÓN 3: FORMULARIO MANUAL */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-2">
+          <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">3</div>
+          <h2 className="text-xl font-bold font-headline">Formulario manual de resultados</h2>
+        </div>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Revisa o completa los datos para los 8 partidos del cartel.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+              {fields.map((field, index) => (
+                <AccordionItem key={field.id} value={`item-${index}`} className="border-b last:border-0">
+                  <AccordionTrigger className="text-sm font-bold hover:no-underline py-4">
+                    <div className="flex items-center gap-2">
+                      <Hash className="w-4 h-4 text-primary" />
                       {field.categoria}
-                    </AccordionTrigger>
-                    <AccordionContent className="space-y-4 pt-4">
-                      <div className="grid grid-cols-5 gap-2 items-end">
-                        <div className="col-span-2">
-                          <FormField
-                            control={form.control}
-                            name={`partidos.${index}.equipoLocal`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">Local</FormLabel>
-                                <FormControl><Input {...field} placeholder="Local" className="h-8 text-xs" /></FormControl>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <div className="col-span-1 flex gap-1 items-center justify-center">
-                          <FormField
-                            control={form.control}
-                            name={`partidos.${index}.resultadoLocal`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormControl><Input {...field} className="h-8 text-center px-1 text-xs" /></FormControl>
-                              </FormItem>
-                            )}
-                          />
-                          <span className="text-xs font-bold">-</span>
-                          <FormField
-                            control={form.control}
-                            name={`partidos.${index}.resultadoVisitante`}
-                            render={({ field }) => (
-                              <FormItem className="w-full">
-                                <FormControl><Input {...field} className="h-8 text-center px-1 text-xs" /></FormControl>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
-                        <div className="col-span-2">
-                          <FormField
-                            control={form.control}
-                            name={`partidos.${index}.equipoVisitante`}
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs">Visitante</FormLabel>
-                                <FormControl><Input {...field} placeholder="Visitante" className="h-8 text-xs" /></FormControl>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="space-y-6 pt-2 pb-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name={`partidos.${index}.equipoLocal`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="flex items-center gap-2"><Users className="w-3 h-3" /> Equipo Local</FormLabel>
+                              <FormControl><Input {...field} placeholder="Nombre local" /></FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`partidos.${index}.resultadoLocal`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Goles Local</FormLabel>
+                              <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
+                            </FormItem>
+                          )}
+                        />
                       </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="ai" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Extraer con IA</CardTitle>
-              <CardDescription>Sube una foto de los resultados y Gemini los extraerá por ti.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="results-image">Imagen de resultados</Label>
-                <Input id="results-image" type="file" accept="image/*" onChange={handleImageFileChange} />
-              </div>
-              <Button 
-                type="button" 
-                onClick={handleAIProcess} 
-                disabled={isProcessingImage || !resultsImageFile}
-                className="w-full bg-accent hover:bg-accent/90"
-              >
-                {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
-                {isProcessingImage ? 'Analizando imagen...' : 'Extraer Resultados'}
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name={`partidos.${index}.equipoVisitante`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="flex items-center gap-2"><Users className="w-3 h-3" /> Equipo Visitante</FormLabel>
+                              <FormControl><Input {...field} placeholder="Nombre visitante" /></FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`partidos.${index}.resultadoVisitante`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Goles Visitante</FormLabel>
+                              <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </CardContent>
+        </Card>
+      </section>
     </div>
   );
 }
