@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -8,8 +7,6 @@ import * as z from 'zod';
 import { ResultsForm } from './results-form';
 import { ResultsPreview } from './results-preview';
 import { Card } from '@/components/ui/card';
-import { detectBoxesAction } from '@/app/actions';
-import { useToast } from '@/hooks/use-toast';
 
 const partidoSchema = z.object({
   categoria: z.string(),
@@ -38,9 +35,6 @@ const categoriasFijas = [
 
 export function ResultsEditor() {
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
-  const [detectedBoxes, setDetectedBoxes] = useState<any[] | null>(null);
-  const [isDetecting, setIsDetecting] = useState(false);
-  const { toast } = useToast();
 
   const form = useForm<ResultsFormData>({
     resolver: zodResolver(resultsSchema),
@@ -55,31 +49,6 @@ export function ResultsEditor() {
     },
   });
 
-  const handleBackgroundUpload = async (url: string | null) => {
-    setBackgroundImage(url);
-    if (url) {
-      setIsDetecting(true);
-      const result = await detectBoxesAction({ imageDataUri: url });
-      if (result.success && result.data) {
-        setDetectedBoxes(result.data);
-        toast({
-          title: 'Zonas Detectadas',
-          description: 'Se han identificado automáticamente los recuadros del fondo.',
-        });
-      } else {
-        toast({
-          title: 'Error de Detección',
-          description: 'No se pudieron detectar las zonas automáticamente. Se usarán posiciones estándar.',
-          variant: 'destructive',
-        });
-        setDetectedBoxes(null);
-      }
-      setIsDetecting(false);
-    } else {
-      setDetectedBoxes(null);
-    }
-  };
-
   const formData = form.watch();
 
   return (
@@ -88,13 +57,13 @@ export function ResultsEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Resultados</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Sube tu fondo con recuadros y deja que la IA posicione los resultados automáticamente.
+            Sube tu fondo y deja que el sistema posicione los resultados automáticamente en sus coordenadas exactas.
           </p>
         </header>
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5 space-y-8">
-            <ResultsForm setBackgroundImage={handleBackgroundUpload} isDetecting={isDetecting} />
+            <ResultsForm setBackgroundImage={setBackgroundImage} />
           </div>
 
           <div className="lg:col-span-7 lg:sticky lg:top-24">
@@ -107,8 +76,6 @@ export function ResultsEditor() {
                 <ResultsPreview 
                   data={formData} 
                   backgroundImage={backgroundImage} 
-                  detectedBoxes={detectedBoxes}
-                  isDetecting={isDetecting}
                 />
               </Card>
             </section>

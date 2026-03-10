@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -10,17 +9,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, UploadCloud, Users, Hash } from 'lucide-react';
+import { Loader2, ImageIcon, Users, Hash } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 interface ResultsFormProps {
   setBackgroundImage: (url: string | null) => void;
-  isDetecting: boolean;
 }
 
-export function ResultsForm({ setBackgroundImage, isDetecting }: ResultsFormProps) {
+export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
   const form = useFormContext<ResultsFormData>();
   const { fields } = useFieldArray({
     control: form.control,
@@ -91,18 +89,12 @@ export function ResultsForm({ setBackgroundImage, isDetecting }: ResultsFormProp
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">1</div>
-          <h2 className="text-xl font-bold font-headline">Subir fondo del cartel (Con recuadros)</h2>
+          <h2 className="text-xl font-bold font-headline">Subir fondo del cartel</h2>
         </div>
         <Card className="border-2 border-dashed">
           <CardContent className="pt-6 text-center">
-            {isDetecting && (
-              <div className="absolute inset-0 z-10 bg-background/50 flex flex-col items-center justify-center rounded-lg backdrop-blur-sm">
-                <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
-                <p className="text-sm font-bold">Detectando recuadros...</p>
-              </div>
-            )}
             <ImageUpload onUpload={setBackgroundImage} />
-            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla con recuadros blancos para un ajuste perfecto.</p>
+            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla estándar de 1080x1080.</p>
           </CardContent>
         </Card>
       </section>
