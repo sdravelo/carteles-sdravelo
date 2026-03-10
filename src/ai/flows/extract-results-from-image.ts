@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Extrae resultados de partidos de una imagen para el cartel de la jornada.
@@ -42,9 +43,9 @@ const extractResultsPrompt = ai.definePrompt({
 
   Necesitamos extraer los datos para rellenar un cartel de hasta 8 partidos.
   
-  Devuelve EXCLUSIVAMENTE el objeto JSON con la lista de partidos. 
-  NO incluyas texto conversacional, ni frases como "If you want to", "analyze more matches" o "let me know". 
-  Si no encuentras partidos, devuelve una lista vacía.
+  REGLA CRÍTICA: Devuelve EXCLUSIVAMENTE el objeto JSON. 
+  NO incluyas NINGÚN texto adicional, ni antes ni después del JSON.
+  NO incluyas frases como "Aquí tienes los resultados" o "If you want to...".
 
   Cada objeto debe tener:
   - equipoLocal: Nombre del primer equipo.

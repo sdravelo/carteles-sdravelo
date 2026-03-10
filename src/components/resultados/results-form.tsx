@@ -17,9 +17,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 
 interface ResultsFormProps {
   setBackgroundImage: (url: string | null) => void;
+  isDetecting: boolean;
 }
 
-export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
+export function ResultsForm({ setBackgroundImage, isDetecting }: ResultsFormProps) {
   const form = useFormContext<ResultsFormData>();
   const { fields } = useFieldArray({
     control: form.control,
@@ -90,12 +91,18 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">1</div>
-          <h2 className="text-xl font-bold font-headline">Subir fondo del cartel</h2>
+          <h2 className="text-xl font-bold font-headline">Subir fondo del cartel (Con recuadros)</h2>
         </div>
         <Card className="border-2 border-dashed">
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 text-center">
+            {isDetecting && (
+              <div className="absolute inset-0 z-10 bg-background/50 flex flex-col items-center justify-center rounded-lg backdrop-blur-sm">
+                <Loader2 className="h-8 w-8 animate-spin text-primary mb-2" />
+                <p className="text-sm font-bold">Detectando recuadros...</p>
+              </div>
+            )}
             <ImageUpload onUpload={setBackgroundImage} />
-            <p className="text-xs text-muted-foreground mt-2 text-center">Formato recomendado: 1080x1080 px (PNG/JPG)</p>
+            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla con recuadros blancos para un ajuste perfecto.</p>
           </CardContent>
         </Card>
       </section>
@@ -119,7 +126,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
               className="w-full bg-accent hover:bg-accent/90 transition-all shadow-md"
             >
               {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
-              {isProcessingImage ? 'Analizando imagen...' : 'Detección automática de resultados'}
+              {isProcessingImage ? 'Analizando marcadores...' : 'Detección automática de resultados'}
             </Button>
           </CardContent>
         </Card>
@@ -153,7 +160,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.equipoLocal`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center gap-2"><Users className="w-3 h-3" /> Equipo Local</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-xs uppercase"><Users className="w-3 h-3" /> Equipo Local</FormLabel>
                               <FormControl><Input {...field} placeholder="Nombre local" /></FormControl>
                             </FormItem>
                           )}
@@ -163,7 +170,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.resultadoLocal`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Goles Local</FormLabel>
+                              <FormLabel className="text-xs uppercase">Goles Local</FormLabel>
                               <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
                             </FormItem>
                           )}
@@ -175,7 +182,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.equipoVisitante`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center gap-2"><Users className="w-3 h-3" /> Equipo Visitante</FormLabel>
+                              <FormLabel className="flex items-center gap-2 text-xs uppercase"><Users className="w-3 h-3" /> Equipo Visitante</FormLabel>
                               <FormControl><Input {...field} placeholder="Nombre visitante" /></FormControl>
                             </FormItem>
                           )}
@@ -185,7 +192,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.resultadoVisitante`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Goles Visitante</FormLabel>
+                              <FormLabel className="text-xs uppercase">Goles Visitante</FormLabel>
                               <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
                             </FormItem>
                           )}
