@@ -57,7 +57,7 @@ export function ResultsEditor() {
       <div className="container mx-auto p-4 md:p-8">
         <header className="mb-8">
           <h1 className="text-3xl font-bold font-headline">Cartel de Resultados</h1>
-          <p className="text-muted-foreground mt-1">Sube el fondo diseñado y completa los resultados para generar el cartel.</p>
+          <p className="text-muted-foreground mt-1">Sube el fondo diseñado (1080x1080) y completa los resultados.</p>
         </header>
         
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -65,8 +65,8 @@ export function ResultsEditor() {
             <ResultsForm setBackgroundImage={setBackgroundImage} />
           </div>
           <div className="lg:col-span-7 lg:sticky lg:top-24">
-            <Card className="p-4 bg-muted/50">
-              <h2 className="text-xl font-bold mb-4 font-headline text-center">Vista Previa (1080x1080)</h2>
+            <Card className="p-6 bg-card">
+              <h2 className="text-xl font-bold mb-6 font-headline text-center">Vista Previa</h2>
               <ResultsPreview 
                 data={formData} 
                 backgroundImage={backgroundImage} 
