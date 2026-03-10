@@ -11,20 +11,54 @@ interface ResultsPreviewProps {
   backgroundImage: string | null;
 }
 
-// COORDENADAS FIJAS SEGÚN ESPECIFICACIÓN
-const ROWS_Y = [262, 342, 422, 502, 582, 662, 742, 822];
+// COORDENADAS FIJAS EXACTAS (CENTROS)
+const ROWS_Y = [316, 396, 476, 556, 636, 716, 796, 876];
 
 const COLS_X = {
-  homeTeam: 235,
-  homeGoals: 502,
-  awayGoals: 578,
-  awayTeam: 845
+  homeTeam: 245,
+  homeGoals: 501,
+  awayGoals: 584,
+  awayTeam: 833,
+};
+
+const MAX_WIDTHS = {
+  homeTeam: 420,
+  homeGoals: 56,
+  awayGoals: 56,
+  awayTeam: 420,
 };
 
 export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+
+  // Función de ajuste de texto para que quepa en el recuadro
+  const fitText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 16) => {
+    let size = startSize;
+    while (size >= minSize) {
+      ctx.font = `700 ${size}px Arial`;
+      if (ctx.measureText(String(text)).width <= maxWidth) return size;
+      size--;
+    }
+    return minSize;
+  };
+
+  // Función para dibujar texto centrado
+  const drawText = (ctx: CanvasRenderingContext2D, text: any, x: number, y: number, maxWidth: number, startSize: number) => {
+    if (text === null || text === undefined || text === "") return;
+    
+    const value = String(text).trim();
+    if (!value) return;
+
+    const fontSize = fitText(ctx, value, maxWidth, startSize, 16);
+
+    ctx.font = `700 ${fontSize}px Arial`;
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(value, x, y);
+  };
 
   const drawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
@@ -39,34 +73,23 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
       img.crossOrigin = "anonymous";
       img.src = backgroundImage;
       img.onload = () => {
+        // 1. Dibujar fondo completo
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         
-        // RENDER DE TEXTOS CON COORDENADAS FIJAS
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "#ffffff";
-
+        // 2. Dibujar solo equipos y resultados (SIN CATEGORÍAS)
         data.partidos.forEach((match, i) => {
           const y = ROWS_Y[i];
           if (!y) return;
 
-          // Equipos: 28px bold
-          ctx.font = "bold 28px Arial";
-          if (match.equipoLocal) {
-            ctx.fillText(match.equipoLocal, COLS_X.homeTeam, y);
-          }
-          if (match.equipoVisitante) {
-            ctx.fillText(match.equipoVisitante, COLS_X.awayTeam, y);
-          }
-
-          // Resultados: 34px bold
-          ctx.font = "bold 34px Arial";
-          if (match.resultadoLocal !== undefined && match.resultadoLocal !== "") {
-            ctx.fillText(String(match.resultadoLocal), COLS_X.homeGoals, y);
-          }
-          if (match.resultadoVisitante !== undefined && match.resultadoVisitante !== "") {
-            ctx.fillText(String(match.resultadoVisitante), COLS_X.awayGoals, y);
-          }
+          // Dibujar Equipo Local
+          drawText(ctx, match.equipoLocal, COLS_X.homeTeam, y, MAX_WIDTHS.homeTeam, 28);
+          
+          // Dibujar Goles
+          drawText(ctx, match.resultadoLocal, COLS_X.homeGoals, y, MAX_WIDTHS.homeGoals, 30);
+          drawText(ctx, match.resultadoVisitante, COLS_X.awayGoals, y, MAX_WIDTHS.awayGoals, 30);
+          
+          // Dibujar Equipo Visitante
+          drawText(ctx, match.equipoVisitante, COLS_X.awayTeam, y, MAX_WIDTHS.awayTeam, 28);
         });
 
         setImageLoaded(true);
@@ -87,6 +110,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
     setIsExporting(true);
     try {
+      // Exportar en alta calidad (0.95)
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const link = document.createElement('a');
       link.download = `cartel-resultados-${new Date().getTime()}.jpg`;
@@ -141,7 +165,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         </Button>
         
         <p className="text-xs text-center text-muted-foreground italic">
-          Calidad Profesional - Optimizado para Instagram (1080x1080 px)
+          Plantilla Fija 1080x1080 - Optimizada para Instagram
         </p>
       </div>
     </div>

@@ -35,6 +35,15 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
     }
   };
 
+  // Limpiar texto basura de la IA
+  const cleanAIText = (text: string | null | undefined) => {
+    if (!text) return "";
+    const forbidden = ["If you want", "let me know", "analyze more", "specific requirements"];
+    const value = String(text).trim();
+    if (forbidden.some(f => value.includes(f))) return "";
+    return value;
+  };
+
   const handleAIProcess = async () => {
     if (!resultsImageFile) {
       toast({
@@ -53,15 +62,17 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
       const result = await processResultsImage({ imageDataUri });
       if (result.success && result.data) {
         const currentPartidos = form.getValues('partidos');
+        
+        // Solo tomar los primeros 8 resultados y limpiarlos
         const updatedPartidos = currentPartidos.map((p, index) => {
           const aiMatch = result.data[index];
           if (aiMatch) {
             return {
               ...p,
-              equipoLocal: aiMatch.equipoLocal || p.equipoLocal,
-              resultadoLocal: aiMatch.resultadoLocal || p.resultadoLocal,
-              resultadoVisitante: aiMatch.resultadoVisitante || p.resultadoVisitante,
-              equipoVisitante: aiMatch.equipoVisitante || p.equipoVisitante,
+              equipoLocal: cleanAIText(aiMatch.equipoLocal) || p.equipoLocal,
+              resultadoLocal: cleanAIText(aiMatch.resultadoLocal) || p.resultadoLocal,
+              resultadoVisitante: cleanAIText(aiMatch.resultadoVisitante) || p.resultadoVisitante,
+              equipoVisitante: cleanAIText(aiMatch.equipoVisitante) || p.equipoVisitante,
             };
           }
           return p;

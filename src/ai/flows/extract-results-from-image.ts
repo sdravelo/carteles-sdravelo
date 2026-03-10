@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Extrae resultados de partidos de una imagen para el cartel de la jornada.
@@ -36,22 +35,22 @@ const extractResultsPrompt = ai.definePrompt({
   name: 'extractResultsPrompt',
   input: {schema: ExtractResultsFromImageInputSchema},
   output: {schema: ExtractResultsFromImageOutputSchema},
-  prompt: `Eres un experto analista deportivo. Tu tarea es mirar la imagen proporcionada y extraer los resultados de los partidos de fútbol.
+  prompt: `Eres un experto analista deportivo. Tu tarea es extraer EXCLUSIVAMENTE los resultados de los partidos de fútbol de la imagen.
 
-  Busca nombres de equipos y sus marcadores (goles). 
-  Ejemplo de formato que podrías ver en la imagen: "S.D. Ravelo 6 - 4 C.D. Verdellada".
-
-  Necesitamos extraer los datos para rellenar un cartel de hasta 8 partidos.
+  Busca nombres de equipos y marcadores.
   
-  REGLA CRÍTICA: Devuelve EXCLUSIVAMENTE el objeto JSON. 
-  NO incluyas NINGÚN texto adicional, ni antes ni después del JSON.
-  NO incluyas frases como "Aquí tienes los resultados" o "If you want to...".
+  REGLAS CRÍTICAS:
+  1. Devuelve un array con exactamente los partidos detectados (máximo 8).
+  2. NO incluyas NINGÚN texto adicional fuera del JSON.
+  3. NO incluyas frases como "Aquí tienes...", "Si quieres analizar más...", ni explicaciones.
+  4. Si no detectas un campo, deja el string vacío.
 
-  Cada objeto debe tener:
-  - equipoLocal: Nombre del primer equipo.
-  - resultadoLocal: Sus goles (solo el número).
-  - resultadoVisitante: Los goles del segundo equipo (solo el número).
-  - equipoVisitante: Nombre del segundo equipo.
+  Formato de salida esperado:
+  {
+    "partidos": [
+      { "equipoLocal": "Nombre", "resultadoLocal": "Goles", "resultadoVisitante": "Goles", "equipoVisitante": "Nombre" }
+    ]
+  }
 
   Imagen: {{media url=imageDataUri}}
   `,
