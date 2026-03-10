@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef, useEffect, useState, useCallback } from 'react';
@@ -13,21 +12,21 @@ interface ResultsPreviewProps {
 }
 
 const ROWS = [
-  { category: "SEGUNDA REGIONAL G.1", yCategory: 150, yData: 205 },
-  { category: "JUVENIL PRIMERA G.1", yCategory: 230, yData: 285 },
-  { category: "INFANTIL SEGUNDA G.3", yCategory: 310, yData: 365 },
-  { category: "INFANTIL SEGUNDA G.2", yCategory: 390, yData: 445 },
-  { category: "ALEVIN SEGUNDA G.2", yCategory: 470, yData: 525 },
-  { category: "BENJAMIN SEGUNDA G.1", yCategory: 550, yData: 605 },
-  { category: "BENJAMIN SEGUNDA G.3", yCategory: 630, yData: 685 },
-  { category: "PREBENJAMIN PRIMERA G.1", yCategory: 710, yData: 765 },
+  { yData: 244 },
+  { yData: 324 },
+  { yData: 404 },
+  { yData: 484 },
+  { yData: 564 },
+  { yData: 644 },
+  { yData: 724 },
+  { yData: 804 },
 ];
 
 const BOXES = {
-  homeTeam:   { x: 30,  y: 0, w: 410, h: 44 },
-  homeGoals:  { x: 470, y: 0, w: 60,  h: 44 },
-  awayGoals:  { x: 555, y: 0, w: 60,  h: 44 },
-  awayTeam:   { x: 640, y: 0, w: 410, h: 44 },
+  homeTeam:   { x: 35,  w: 400, h: 40 },
+  homeGoals:  { x: 470, w: 62,  h: 40 },
+  awayGoals:  { x: 552, w: 62,  h: 40 },
+  awayTeam:   { x: 645, w: 400, h: 40 },
 };
 
 export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
@@ -54,13 +53,13 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     boxH: number,
     startFontSize = 24
   ) => {
-    if (!text || text === "-") return; // No dibujar si está vacío o es un guión por defecto
-    const fittedSize = fitText(ctx, text, boxW - 10, startFontSize, 16);
+    if (text === undefined || text === null || String(text).trim() === "") return;
+    const fittedSize = fitText(ctx, String(text), boxW - 10, startFontSize, 16);
     ctx.font = `700 ${fittedSize}px "Arial Narrow", Arial, sans-serif`;
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, boxX + boxW / 2, boxY + boxH / 2);
+    ctx.fillText(String(text), boxX + boxW / 2, boxY + boxH / 2);
   };
 
   const renderTexts = useCallback((ctx: CanvasRenderingContext2D) => {
@@ -68,21 +67,51 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
       const match = data.partidos[i];
       if (!match) return;
 
-      // Dibujar Categoría (Solo si hay datos en la fila para no ensuciar el diseño)
-      const hasAnyData = match.equipoLocal || match.equipoVisitante || match.resultadoLocal || match.resultadoVisitante;
-      if (hasAnyData) {
-        ctx.font = `700 18px "Arial Narrow", Arial, sans-serif`;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(row.category, 540, row.yCategory);
+      const boxY = row.yData - 20;
 
-        // Dibujar Datos del Partido
-        drawCenteredTextInBox(ctx, match.equipoLocal || "", BOXES.homeTeam.x, row.yData - 22, BOXES.homeTeam.w, BOXES.homeTeam.h, 24);
-        drawCenteredTextInBox(ctx, String(match.resultadoLocal || ""), BOXES.homeGoals.x, row.yData - 22, BOXES.homeGoals.w, BOXES.homeGoals.h, 28);
-        drawCenteredTextInBox(ctx, String(match.resultadoVisitante || ""), BOXES.awayGoals.x, row.yData - 22, BOXES.awayGoals.w, BOXES.awayGoals.h, 28);
-        drawCenteredTextInBox(ctx, match.equipoVisitante || "", BOXES.awayTeam.x, row.yData - 22, BOXES.awayTeam.w, BOXES.awayTeam.h, 24);
-      }
+      // Dibujar Equipo Local
+      drawCenteredTextInBox(
+        ctx, 
+        match.equipoLocal || "", 
+        BOXES.homeTeam.x, 
+        boxY, 
+        BOXES.homeTeam.w, 
+        BOXES.homeTeam.h, 
+        24
+      );
+
+      // Dibujar Goles Local
+      drawCenteredTextInBox(
+        ctx, 
+        String(match.resultadoLocal ?? ""), 
+        BOXES.homeGoals.x, 
+        boxY, 
+        BOXES.homeGoals.w, 
+        BOXES.homeGoals.h, 
+        28
+      );
+
+      // Dibujar Goles Visitante
+      drawCenteredTextInBox(
+        ctx, 
+        String(match.resultadoVisitante ?? ""), 
+        BOXES.awayGoals.x, 
+        boxY, 
+        BOXES.awayGoals.w, 
+        BOXES.awayGoals.h, 
+        28
+      );
+
+      // Dibujar Equipo Visitante
+      drawCenteredTextInBox(
+        ctx, 
+        match.equipoVisitante || "", 
+        BOXES.awayTeam.x, 
+        boxY, 
+        BOXES.awayTeam.w, 
+        BOXES.awayTeam.h, 
+        24
+      );
     });
   }, [data]);
 
@@ -92,10 +121,8 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar canvas completamente
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Solo dibujar si existe fondo
     if (backgroundImage) {
       const img = new Image();
       img.crossOrigin = "anonymous";
@@ -137,7 +164,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
   return (
     <div className="flex flex-col items-center gap-8 w-full">
-      {/* Vista Previa del Canvas o Placeholder */}
       <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-[400px] h-[400px]">
         {backgroundImage ? (
           <canvas
@@ -157,7 +183,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         )}
       </div>
 
-      {/* Botón Exportar */}
       <div className="w-full max-w-sm space-y-4">
         {!backgroundImage && (
           <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
@@ -175,7 +200,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg transition-all transform hover:scale-[1.02] active:scale-[0.98]"
         >
           {isExporting ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Download className="mr-2 h-6 w-6" />}
-          {isExporting ? 'GENERANDO...' : 'EXPORTAR JPG'}
+          {isExporting ? 'GENERANDO...' : 'EXPORTAR CARTEL'}
         </Button>
         
         <p className="text-xs text-center text-muted-foreground italic">
