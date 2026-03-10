@@ -11,22 +11,24 @@ interface ResultsPreviewProps {
   backgroundImage: string | null;
 }
 
+// Coordenadas verticales EXACTAS para los datos de los 8 partidos
 const ROWS = [
-  { yData: 244 },
-  { yData: 324 },
-  { yData: 404 },
-  { yData: 484 },
-  { yData: 564 },
-  { yData: 644 },
-  { yData: 724 },
-  { yData: 804 },
+  { yData: 250 },
+  { yData: 330 },
+  { yData: 410 },
+  { yData: 490 },
+  { yData: 570 },
+  { yData: 650 },
+  { yData: 730 },
+  { yData: 810 },
 ];
 
+// Zonas de dibujo (cajas) para cada columna
 const BOXES = {
-  homeTeam:   { x: 35,  w: 400, h: 40 },
-  homeGoals:  { x: 470, w: 62,  h: 40 },
-  awayGoals:  { x: 552, w: 62,  h: 40 },
-  awayTeam:   { x: 645, w: 400, h: 40 },
+  homeTeam:   { x: 40,  w: 380, h: 40 },
+  homeGoals:  { x: 470, w: 60,  h: 40 },
+  awayGoals:  { x: 550, w: 60,  h: 40 },
+  awayTeam:   { x: 650, w: 380, h: 40 },
 };
 
 export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
@@ -34,83 +36,91 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
+  // Función para ajustar el tamaño de la fuente si el texto es muy largo
   const fitText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 16) => {
     let size = startSize;
     while (size >= minSize) {
-      ctx.font = `700 ${size}px "Arial Narrow", Arial, sans-serif`;
+      ctx.font = `700 ${size}px Arial`;
       if (ctx.measureText(text).width <= maxWidth) return size;
       size--;
     }
     return minSize;
   };
 
-  const drawCenteredTextInBox = (
+  // Función para dibujar texto centrado en una caja específica
+  const drawCenteredText = (
     ctx: CanvasRenderingContext2D,
     text: string,
     boxX: number,
     boxY: number,
     boxW: number,
     boxH: number,
-    startFontSize = 24
+    startFontSize = 26
   ) => {
-    if (text === undefined || text === null || String(text).trim() === "") return;
-    const fittedSize = fitText(ctx, String(text), boxW - 10, startFontSize, 16);
-    ctx.font = `700 ${fittedSize}px "Arial Narrow", Arial, sans-serif`;
+    if (!text || String(text).trim() === "") return;
+    
+    const fontSize = fitText(ctx, String(text), boxW - 10, startFontSize);
+    
+    ctx.font = `700 ${fontSize}px Arial`;
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    
+    // Dibujamos en el centro de la caja
     ctx.fillText(String(text), boxX + boxW / 2, boxY + boxH / 2);
   };
 
   const renderTexts = useCallback((ctx: CanvasRenderingContext2D) => {
+    // IMPORTANTE: SOLO DIBUJAMOS DATOS, NO CATEGORÍAS
     ROWS.forEach((row, i) => {
       const match = data.partidos[i];
       if (!match) return;
 
+      // Calculamos la posición Y de la caja basándonos en yData
       const boxY = row.yData - 20;
 
-      // Dibujar Equipo Local
-      drawCenteredTextInBox(
+      // 1. Equipo Local (Centrado en su caja, 26px)
+      drawCenteredText(
         ctx, 
         match.equipoLocal || "", 
         BOXES.homeTeam.x, 
         boxY, 
         BOXES.homeTeam.w, 
         BOXES.homeTeam.h, 
-        24
+        26
       );
 
-      // Dibujar Goles Local
-      drawCenteredTextInBox(
+      // 2. Goles Local (Centrado en su caja, 30px)
+      drawCenteredText(
         ctx, 
         String(match.resultadoLocal ?? ""), 
         BOXES.homeGoals.x, 
         boxY, 
         BOXES.homeGoals.w, 
         BOXES.homeGoals.h, 
-        28
+        30
       );
 
-      // Dibujar Goles Visitante
-      drawCenteredTextInBox(
+      // 3. Goles Visitante (Centrado en su caja, 30px)
+      drawCenteredText(
         ctx, 
         String(match.resultadoVisitante ?? ""), 
         BOXES.awayGoals.x, 
         boxY, 
         BOXES.awayGoals.w, 
         BOXES.awayGoals.h, 
-        28
+        30
       );
 
-      // Dibujar Equipo Visitante
-      drawCenteredTextInBox(
+      // 4. Equipo Visitante (Centrado en su caja, 26px)
+      drawCenteredText(
         ctx, 
         match.equipoVisitante || "", 
         BOXES.awayTeam.x, 
         boxY, 
         BOXES.awayTeam.w, 
         BOXES.awayTeam.h, 
-        24
+        26
       );
     });
   }, [data]);
