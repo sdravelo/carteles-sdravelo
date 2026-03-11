@@ -16,28 +16,28 @@ const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
 // FILAS (CENTRO VERTICAL DE LOS DATOS)
-const ROWS_Y = [285, 395, 505, 615, 725, 835, 945, 1055];
+const ROWS_Y = [276, 386, 496, 606, 716, 826, 936, 1046];
 
 // COLUMNAS (CENTRO DE CADA ZONA)
 const COLS_X = {
-  homeTeam: 205,
+  homeTeam: 185,
   homeGoals: 505,
   awayGoals: 585,
-  awayTeam: 875,
+  awayTeam: 895,
 };
 
 // ANCHOS MÁXIMOS POR ZONA
 const MAX_WIDTHS = {
-  homeTeam: 410,
-  homeGoals: 56,
-  awayGoals: 56,
-  awayTeam: 410,
+  homeTeam: 330,
+  homeGoals: 52,
+  awayGoals: 52,
+  awayTeam: 330,
 };
 
 // TAMAÑOS DE TEXTO
 const FONT_SIZES = {
-  teams: 26,
-  goals: 32,
+  teams: 24,
+  goals: 30,
 };
 
 /**
@@ -58,10 +58,10 @@ function cleanTeamName(name: any): string {
   return text
     .split(" ")
     .map(word => {
-      const upperWord = word.toUpperCase();
-      const acronyms = ["S.D.", "C.D.", "U.D.", "A.D.", "EMF", "F.C.", "B"];
-      if (acronyms.includes(upperWord)) {
-        return upperWord;
+      const upper = word.toUpperCase();
+      const acronyms = ["S.D.", "C.D.", "U.D.", "A.D.", "EMF", "FC", "F.C.", "B", "A", "C"];
+      if (acronyms.includes(upper)) {
+        return upper;
       }
       return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
     })
@@ -110,18 +110,18 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Limpiar canvas con el tamaño real
+    ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
     if (backgroundImage) {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.src = backgroundImage;
       img.onload = () => {
-        // 1. Dibujar fondo completo (1080x1280)
+        // 1. Dibujar fondo completo respetando tamaño real (1080x1280)
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
-        // 2. Dibujar solo datos de los partidos (NO categorías)
+        // 2. Dibujar solo datos de los partidos (NO categorías, NO cajas auxiliares)
         data.partidos.forEach((match, i) => {
           const y = ROWS_Y[i];
           if (y === undefined) return;
@@ -157,7 +157,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
     setIsExporting(true);
     try {
-      // Exportar en alta calidad (0.95)
+      // Exportar en alta calidad (0.95) y resolución real (1080x1280)
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const link = document.createElement('a');
       link.download = `cartel-resultados-${new Date().getTime()}.jpg`;
@@ -172,18 +172,16 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
   return (
     <div className="flex flex-col items-center gap-8 w-full">
-      {/* Contenedor de vista previa escalado visualmente */}
-      <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-[350px] aspect-[1080/1280]">
+      {/* Contenedor de vista previa escalado visualmente manteniendo proporción 1080:1280 */}
+      <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[350px] aspect-[1080/1280]">
         {backgroundImage ? (
           <canvas
             ref={canvasRef}
             width={TEMPLATE_WIDTH}
             height={TEMPLATE_HEIGHT}
-            className="absolute top-0 left-0 origin-top-left"
+            className="absolute top-0 left-0 origin-top-left w-full h-full"
             style={{ 
-              transform: `scale(${350 / TEMPLATE_WIDTH})`, 
-              width: `${TEMPLATE_WIDTH}px`, 
-              height: `${TEMPLATE_HEIGHT}px` 
+              objectFit: 'contain'
             }}
           />
         ) : (
@@ -217,7 +215,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         </Button>
         
         <p className="text-xs text-center text-muted-foreground italic">
-          Plantilla Fija 1080x1280 - Optimizada para Instagram
+          Plantilla Vertical 1080x1280 - Optimizada para Instagram
         </p>
       </div>
     </div>
