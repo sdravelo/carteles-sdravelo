@@ -16,22 +16,22 @@ const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
 // FILAS (CENTRO VERTICAL DE LOS DATOS)
-const ROWS_Y = [276, 386, 496, 606, 716, 826, 936, 1046];
+const ROWS_Y = [314, 424, 534, 644, 754, 864, 974, 1084];
 
 // COLUMNAS (CENTRO DE CADA ZONA)
 const COLS_X = {
-  homeTeam: 185,
+  homeTeam: 165,
   homeGoals: 505,
   awayGoals: 585,
-  awayTeam: 895,
+  awayTeam: 915,
 };
 
 // ANCHOS MÁXIMOS POR ZONA
 const MAX_WIDTHS = {
-  homeTeam: 330,
+  homeTeam: 340,
   homeGoals: 52,
   awayGoals: 52,
-  awayTeam: 330,
+  awayTeam: 340,
 };
 
 // TAMAÑOS DE TEXTO
@@ -121,10 +121,10 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         // 1. Dibujar fondo completo respetando tamaño real (1080x1280)
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
-        // 2. Dibujar solo datos de los partidos (NO categorías, NO cajas auxiliares)
-        data.partidos.forEach((match, i) => {
-          const y = ROWS_Y[i];
-          if (y === undefined) return;
+        // 2. Dibujar solo datos de los partidos usando las nuevas coordenadas
+        ROWS_Y.forEach((y, i) => {
+          const match = data.partidos[i];
+          if (!match) return;
 
           // Equipo Local
           drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, y, MAX_WIDTHS.homeTeam, FONT_SIZES.teams);
