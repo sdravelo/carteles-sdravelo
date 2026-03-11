@@ -114,11 +114,21 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const field = cleanText(data.field);
       const matchday = cleanText(data.matchday);
 
-      if (day && date) topParts.push(`${day} ${date}`);
+      // Construcción: DIA FECHA (unidas por espacio) y el resto por triple espacio
+      let dayDateLine = "";
+      if (day && date) {
+        dayDateLine = `${day} ${date}`;
+      } else if (day) {
+        dayDateLine = day;
+      } else if (date) {
+        dayDateLine = date;
+      }
+
+      if (dayDateLine) topParts.push(dayDateLine);
       if (field) topParts.push(field);
       if (matchday) topParts.push(matchday);
 
-      if (topParts.length >= 2) {
+      if (topParts.length > 0) {
         const topLine = topParts.join("   ");
         drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, "bold 24px Arial", "#000000");
       }
