@@ -21,7 +21,7 @@ const ZONES = {
   TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
-  CATEGORY_BOX: { x: 810, y: 470 } // Se usa para y: 440 y y: 500
+  CATEGORY_BOX: { x: 810, y: 470 } 
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -35,7 +35,6 @@ function cleanText(text: string | null | undefined): string {
 function cleanTeamName(name: string): string {
   let clean = cleanText(name);
   if (!clean) return "";
-  // Eliminar comillas y sufijos A, B, C aislados al final
   clean = clean.replace(/["']/g, "");
   clean = clean.replace(/\s+[ABC]$/i, "");
   clean = clean.replace(/\s+"[ABC]"$/i, "");
@@ -101,20 +100,13 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const bgImg = await loadImage(backgroundImage);
       ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-      // Si no hay rival, no pintamos textos (cartel limpio)
-      if (!cleanText(data.rivalName)) {
-        setImageLoaded(true);
-        return;
-      }
-
-      // 1. FRANJA AMARILLA
+      // 1. FRANJA AMARILLA (Independiente del resto de datos)
       const topParts = [];
       const day = cleanText(data.day);
       const date = cleanText(data.date);
       const field = cleanText(data.field);
       const matchday = cleanText(data.matchday);
 
-      // Construcción: DIA FECHA (unidas por espacio) y el resto por triple espacio
       let dayDateLine = "";
       if (day && date) {
         dayDateLine = `${day} ${date}`;
@@ -151,11 +143,15 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         drawCenteredText(ctx, timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "bold 28px Arial", "#ffffff");
       }
 
-      // 4. LOGOS Y NOMBRES (Inversión según isAway)
+      // 4. LOGOS Y NOMBRES (Solo si hay rival o logos)
       const leftLogoSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
       const rightLogoSrc = data.isAway ? data.raveloLogo : data.rivalLogo;
-      const leftName = cleanTeamName(data.isAway ? data.rivalName : 'S.D. RAVELO');
-      const rightName = cleanTeamName(data.isAway ? 'S.D. RAVELO' : data.rivalName);
+      
+      const raveloBaseName = "S.D. RAVELO";
+      const rivalName = cleanTeamName(data.rivalName);
+
+      const leftName = data.isAway ? rivalName : (rivalName ? raveloBaseName : "");
+      const rightName = data.isAway ? (rivalName ? raveloBaseName : "") : rivalName;
 
       if (leftLogoSrc) {
         try {
@@ -170,8 +166,8 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         } catch (e) {}
       }
 
-      drawCenteredText(ctx, leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "bold 24px Arial", "#000000");
-      drawCenteredText(ctx, rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "bold 24px Arial", "#000000");
+      if (leftName) drawCenteredText(ctx, leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "bold 24px Arial", "#000000");
+      if (rightName) drawCenteredText(ctx, rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "bold 24px Arial", "#000000");
 
       setImageLoaded(true);
     } catch (err) {
