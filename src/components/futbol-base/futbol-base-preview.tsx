@@ -13,7 +13,8 @@ interface FutbolBasePreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-const MATCH_ROWS = [260, 380, 500, 620, 740, 860];
+// Se ha incrementado el paso entre filas de 120 a 160 para separar más los bloques
+const MATCH_ROWS = [260, 420, 580, 740, 900, 1060];
 const DATA_OFFSET = 55;
 const MAX_LINE_WIDTH = 980;
 
@@ -53,7 +54,6 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
           const y = MATCH_ROWS[i];
 
           // LÍNEA 1: EQUIPO (+ RIVAL si no descansa)
-          // Reducido tamaño base de 64 a 54 para mejor encaje dinámico
           let line1 = match.teamName;
           if (!match.rest && match.rival) {
             line1 = `${match.teamName} & ${match.rival}`;
