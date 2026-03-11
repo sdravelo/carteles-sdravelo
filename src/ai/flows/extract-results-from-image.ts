@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Extrae resultados de partidos de una imagen para el cartel de la jornada.
+ * @fileOverview Extrae resultados de partidos y metadatos (fecha, hora, jornada) de una imagen.
  */
 
 import {ai} from '@/ai/genkit';
@@ -20,10 +20,14 @@ const MatchResultSchema = z.object({
   resultadoLocal: z.string(),
   resultadoVisitante: z.string(),
   equipoVisitante: z.string(),
+  fecha: z.string().optional().describe('Fecha del partido (ej. 06-03-2026)'),
+  hora: z.string().optional().describe('Hora del partido (ej. 21:00)'),
+  categoria: z.string().optional().describe('Nombre de la categoría o liga'),
+  jornada: z.string().optional().describe('Número de jornada (ej. Jor.20)'),
 });
 
 const ExtractResultsFromImageOutputSchema = z.object({
-  partidos: z.array(MatchResultSchema).describe('Lista de partidos extraídos (máximo 8).'),
+  partidos: z.array(MatchResultSchema).describe('Lista de partidos extraídos con sus detalles (máximo 8).'),
 });
 export type ExtractResultsFromImageOutput = z.infer<typeof ExtractResultsFromImageOutputSchema>;
 
@@ -35,22 +39,19 @@ const extractResultsPrompt = ai.definePrompt({
   name: 'extractResultsPrompt',
   input: {schema: ExtractResultsFromImageInputSchema},
   output: {schema: ExtractResultsFromImageOutputSchema},
-  prompt: `Eres un experto analista deportivo. Tu tarea es extraer EXCLUSIVAMENTE los resultados de los partidos de fútbol de la imagen.
+  prompt: `Eres un experto analista deportivo. Tu tarea es extraer EXCLUSIVAMENTE los detalles de los partidos de fútbol de la imagen.
 
-  Busca nombres de equipos y marcadores.
+  Para cada partido, busca:
+  1. Equipo Local y Equipo Visitante.
+  2. Marcador (Goles local y visitante).
+  3. Fecha y Hora.
+  4. Categoría/Liga y Jornada.
   
   REGLAS CRÍTICAS:
-  1. Devuelve un array con exactamente los partidos detectados (máximo 8).
-  2. NO incluyas NINGÚN texto adicional fuera del JSON.
-  3. NO incluyas frases como "Aquí tienes...", "Si quieres analizar más...", ni explicaciones.
-  4. Si no detectas un campo, deja el string vacío.
-
-  Formato de salida esperado:
-  {
-    "partidos": [
-      { "equipoLocal": "Nombre", "resultadoLocal": "Goles", "resultadoVisitante": "Goles", "equipoVisitante": "Nombre" }
-    ]
-  }
+  1. Devuelve un array con los partidos detectados (máximo 8).
+  2. NO incluyas NINGÚN texto adicional fuera del JSON (como "Aquí tienes...", "Espero que...").
+  3. Si no detectas un campo específico (como la hora o jornada), deja el campo como un string vacío.
+  4. La jornada debe tener el formato "Jor.X" si es posible.
 
   Imagen: {{media url=imageDataUri}}
   `,

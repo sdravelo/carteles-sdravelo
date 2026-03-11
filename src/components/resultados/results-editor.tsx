@@ -9,7 +9,10 @@ import { ResultsPreview } from './results-preview';
 import { Card } from '@/components/ui/card';
 
 const partidoSchema = z.object({
-  categoria: z.string(),
+  categoria: z.string().optional(),
+  fecha: z.string().optional(),
+  hora: z.string().optional(),
+  jornada: z.string().optional(),
   equipoLocal: z.string().optional(),
   resultadoLocal: z.string().optional(),
   resultadoVisitante: z.string().optional(),
@@ -41,6 +44,9 @@ export function ResultsEditor() {
     defaultValues: {
       partidos: categoriasFijas.map((cat) => ({
         categoria: cat,
+        fecha: '',
+        hora: '',
+        jornada: '',
         equipoLocal: '',
         resultadoLocal: '',
         resultadoVisitante: '',
@@ -57,7 +63,7 @@ export function ResultsEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Resultados</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Sube tu fondo y deja que el sistema posicione los resultados automáticamente en sus coordenadas exactas.
+            Sube tu fondo y la imagen de resultados. El sistema extraerá automáticamente fechas, horas, categorías y marcadores.
           </p>
         </header>
         

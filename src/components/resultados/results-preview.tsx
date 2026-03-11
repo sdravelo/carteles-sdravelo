@@ -11,14 +11,23 @@ interface ResultsPreviewProps {
   backgroundImage: string | null;
 }
 
-// RESOLUCIÓN REAL DE LA NUEVA PLANTILLA 1080x1280
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
-// FILAS (CENTRO VERTICAL DE LOS DATOS) - Ajustado -10px para centrado visual
+// FILAS DE DATOS (CENTRO VERTICAL)
 const ROWS_Y = [290, 400, 510, 620, 730, 840, 950, 1060];
 
-// COLUMNAS (CENTRO DE CADA ZONA)
+// FILAS DE CABECERA (CENTRO VERTICAL DE LA BARRA VERDE)
+const HEADER_ROWS_Y = [232, 342, 452, 562, 672, 782, 892, 1002];
+
+// COLUMNAS CABECERA
+const HEADER_X = {
+  left: 120,
+  center: 540,
+  right: 955,
+};
+
+// COLUMNAS DATOS
 const COLS_X = {
   homeTeam: 165,
   homeGoals: 505,
@@ -26,29 +35,20 @@ const COLS_X = {
   awayTeam: 915,
 };
 
-// ANCHOS MÁXIMOS POR ZONA
 const MAX_WIDTHS = {
   homeTeam: 340,
   homeGoals: 52,
   awayGoals: 52,
   awayTeam: 340,
+  headerCenter: 500,
+  headerSides: 200,
 };
 
-// TAMAÑOS DE TEXTO
-const FONT_SIZES = {
-  teams: 24,
-  goals: 30,
-};
-
-/**
- * Normaliza los nombres de los equipos (capitalización, siglas, etc.)
- */
 function cleanTeamName(name: any): string {
   if (!name) return "";
   let text = String(name).replace(/_/g, " ").trim();
   text = text.replace(/\s+/g, " ");
   
-  // Normalizar siglas comunes
   text = text.replace(/\bs\.d\.\b/gi, "S.D.");
   text = text.replace(/\bc\.d\.\b/gi, "C.D.");
   text = text.replace(/\bu\.d\.\b/gi, "U.D.");
@@ -68,10 +68,7 @@ function cleanTeamName(name: any): string {
     .join(" ");
 }
 
-/**
- * Ajusta el tamaño del texto para que quepa en el ancho máximo
- */
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 16) {
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 14) {
   let size = startSize;
   while (size >= minSize) {
     ctx.font = `700 ${size}px Arial`;
@@ -81,20 +78,17 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
   return minSize;
 }
 
-/**
- * Dibuja texto centrado en una posición (x, y)
- */
-function drawText(ctx: CanvasRenderingContext2D, text: any, x: number, y: number, maxWidth: number, startSize: number) {
+function drawText(ctx: CanvasRenderingContext2D, text: any, x: number, y: number, maxWidth: number, startSize: number, align: CanvasTextAlign = "center") {
   if (text === null || text === undefined || text === "") return;
 
   const value = String(text).trim();
   if (!value) return;
 
-  const fontSize = fitText(ctx, value, maxWidth, startSize, 16);
+  const fontSize = fitText(ctx, value, maxWidth, startSize, 14);
 
   ctx.font = `700 ${fontSize}px Arial`;
   ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
+  ctx.textAlign = align;
   ctx.textBaseline = "middle";
   ctx.fillText(value, x, y);
 }
@@ -110,7 +104,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar canvas con el tamaño real 1080x1280
     ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
     if (backgroundImage) {
@@ -118,30 +111,41 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
       img.crossOrigin = "anonymous";
       img.src = backgroundImage;
       img.onload = () => {
-        // 1. Dibujar fondo completo respetando tamaño real (1080x1280)
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
-        // 2. Dibujar solo datos de los partidos usando las coordenadas fijas
-        ROWS_Y.forEach((y, i) => {
-          const match = data.partidos[i];
+        data.partidos.forEach((match, i) => {
           if (!match) return;
 
+          // RENDER CABECERA (BARRA VERDE)
+          const headerY = HEADER_ROWS_Y[i];
+          
+          // Fecha + Hora (Izquierda)
+          const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
+          drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
+          
+          // Categoría (Centro)
+          drawText(ctx, match.categoria, HEADER_X.center, headerY, MAX_WIDTHS.headerCenter, 24, "center");
+          
+          // Jornada (Derecha)
+          drawText(ctx, match.jornada, HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
+
+          // RENDER DATOS (HUECO OSCURO)
+          const dataY = ROWS_Y[i];
+          
           // Equipo Local
-          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, y, MAX_WIDTHS.homeTeam, FONT_SIZES.teams);
+          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 24);
           
           // Goles
-          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, y, MAX_WIDTHS.homeGoals, FONT_SIZES.goals);
-          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, y, MAX_WIDTHS.awayGoals, FONT_SIZES.goals);
+          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY, MAX_WIDTHS.homeGoals, 30);
+          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY, MAX_WIDTHS.awayGoals, 30);
           
           // Equipo Visitante
-          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, y, MAX_WIDTHS.awayTeam, FONT_SIZES.teams);
+          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 24);
         });
 
         setImageLoaded(true);
       };
-      img.onerror = () => {
-        setImageLoaded(false);
-      };
+      img.onerror = () => setImageLoaded(false);
     } else {
       setImageLoaded(false);
     }
@@ -157,7 +161,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
     setIsExporting(true);
     try {
-      // Exportar en alta calidad (0.95) y resolución real (1080x1280)
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const link = document.createElement('a');
       link.download = `cartel-resultados-${new Date().getTime()}.jpg`;
@@ -172,7 +175,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
 
   return (
     <div className="flex flex-col items-center gap-8 w-full">
-      {/* Contenedor de vista previa escalado visualmente manteniendo proporción 1080:1280 */}
       <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[350px] aspect-[1080/1280]">
         {backgroundImage ? (
           <canvas
@@ -180,15 +182,13 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
             width={TEMPLATE_WIDTH}
             height={TEMPLATE_HEIGHT}
             className="absolute top-0 left-0 origin-top-left w-full h-full"
-            style={{ 
-              objectFit: 'contain'
-            }}
+            style={{ objectFit: 'contain' }}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
             <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-              Sube un fondo en la <span className="text-primary font-bold">Sección 1</span> para generar la vista previa del cartel
+              Sube un fondo para generar la vista previa del cartel
             </p>
           </div>
         )}
@@ -200,7 +200,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Falta el fondo</AlertTitle>
             <AlertDescription>
-              Debes subir una imagen de fondo para poder exportar el cartel final.
+              Debes subir una imagen de fondo para poder exportar el cartel.
             </AlertDescription>
           </Alert>
         )}
@@ -213,10 +213,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           {isExporting ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Download className="mr-2 h-6 w-6" />}
           {isExporting ? 'GENERANDO...' : 'EXPORTAR CARTEL'}
         </Button>
-        
-        <p className="text-xs text-center text-muted-foreground italic">
-          Plantilla Vertical 1080x1280 - Optimizada para Instagram
-        </p>
       </div>
     </div>
   );

@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Users, Hash } from 'lucide-react';
+import { Loader2, ImageIcon, Users, Hash, Calendar, Clock } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -35,10 +35,9 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
     }
   };
 
-  // Limpiar texto basura de la IA
   const cleanAIText = (text: string | null | undefined) => {
     if (!text) return "";
-    const forbidden = ["If you want", "let me know", "analyze more", "specific requirements"];
+    const forbidden = ["If you want", "let me know", "analyze more", "specific requirements", "Aquí tienes"];
     const value = String(text).trim();
     if (forbidden.some(f => value.includes(f))) return "";
     return value;
@@ -63,12 +62,15 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
       if (result.success && result.data) {
         const currentPartidos = form.getValues('partidos');
         
-        // Solo tomar los primeros 8 resultados y limpiarlos
         const updatedPartidos = currentPartidos.map((p, index) => {
           const aiMatch = result.data[index];
           if (aiMatch) {
             return {
               ...p,
+              categoria: cleanAIText(aiMatch.categoria) || p.categoria,
+              fecha: cleanAIText(aiMatch.fecha) || p.fecha,
+              hora: cleanAIText(aiMatch.hora) || p.hora,
+              jornada: cleanAIText(aiMatch.jornada) || p.jornada,
               equipoLocal: cleanAIText(aiMatch.equipoLocal) || p.equipoLocal,
               resultadoLocal: cleanAIText(aiMatch.resultadoLocal) || p.resultadoLocal,
               resultadoVisitante: cleanAIText(aiMatch.resultadoVisitante) || p.resultadoVisitante,
@@ -80,8 +82,8 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
 
         form.setValue('partidos', updatedPartidos);
         toast({
-          title: 'Resultados Extraídos',
-          description: 'Se han detectado los equipos y marcadores correctamente.',
+          title: 'Datos Extraídos',
+          description: 'Se han detectado marcadores, fechas y categorías correctamente.',
         });
       } else {
         toast({
@@ -96,7 +98,6 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
 
   return (
     <div className="space-y-10">
-      {/* SECCIÓN 1: SUBIR FONDO */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">1</div>
@@ -105,21 +106,20 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
         <Card className="border-2 border-dashed">
           <CardContent className="pt-6 text-center">
             <ImageUpload onUpload={setBackgroundImage} />
-            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla estándar de 1080x1080.</p>
+            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla estándar de 1080x1280.</p>
           </CardContent>
         </Card>
       </section>
 
-      {/* SECCIÓN 2: SUBIR IMAGEN CON RESULTADOS */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">2</div>
-          <h2 className="text-xl font-bold font-headline">Subir imagen con resultados (IA)</h2>
+          <h2 className="text-xl font-bold font-headline">Analizar resultados (IA)</h2>
         </div>
         <Card>
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="results-image" className="text-sm font-medium">Captura de pantalla o foto de marcadores</Label>
+              <Label htmlFor="results-image" className="text-sm font-medium">Sube imagen de la federación o marcadores</Label>
               <Input id="results-image" type="file" accept="image/*" onChange={handleImageFileChange} className="cursor-pointer" />
             </div>
             <Button 
@@ -129,21 +129,20 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
               className="w-full bg-accent hover:bg-accent/90 transition-all shadow-md"
             >
               {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
-              {isProcessingImage ? 'Analizando marcadores...' : 'Detección automática de resultados'}
+              {isProcessingImage ? 'Analizando imagen...' : 'Detección automática de datos'}
             </Button>
           </CardContent>
         </Card>
       </section>
 
-      {/* SECCIÓN 3: FORMULARIO MANUAL */}
       <section className="space-y-4">
         <div className="flex items-center gap-2">
           <div className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs">3</div>
-          <h2 className="text-xl font-bold font-headline">Formulario manual de resultados</h2>
+          <h2 className="text-xl font-bold font-headline">Revisión manual</h2>
         </div>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Revisa o completa los datos para los 8 partidos del cartel.</CardDescription>
+            <CardDescription>Revisa o completa los datos extraídos para cada partido.</CardDescription>
           </CardHeader>
           <CardContent>
             <Accordion type="single" collapsible className="w-full">
@@ -152,11 +151,54 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                   <AccordionTrigger className="text-sm font-bold hover:no-underline py-4">
                     <div className="flex items-center gap-2">
                       <Hash className="w-4 h-4 text-primary" />
-                      {field.categoria}
+                      {form.watch(`partidos.${index}.categoria`) || `Partido ${index + 1}`}
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="space-y-6 pt-2 pb-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name={`partidos.${index}.categoria`}
+                        render={({ field }) => (
+                          <FormItem className="col-span-2">
+                            <FormLabel className="text-xs uppercase">Categoría / Liga</FormLabel>
+                            <FormControl><Input {...field} /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name={`partidos.${index}.fecha`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2 text-xs uppercase"><Calendar className="w-3 h-3" /> Fecha</FormLabel>
+                            <FormControl><Input {...field} placeholder="DD-MM-YYYY" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name={`partidos.${index}.hora`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2 text-xs uppercase"><Clock className="w-3 h-3" /> Hora</FormLabel>
+                            <FormControl><Input {...field} placeholder="HH:MM" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name={`partidos.${index}.jornada`}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs uppercase">Jornada</FormLabel>
+                            <FormControl><Input {...field} placeholder="Jor.X" /></FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4 pt-2 border-t border-dashed">
                       <div className="space-y-4">
                         <FormField
                           control={form.control}
@@ -164,7 +206,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-xs uppercase"><Users className="w-3 h-3" /> Equipo Local</FormLabel>
-                              <FormControl><Input {...field} placeholder="Nombre local" /></FormControl>
+                              <FormControl><Input {...field} /></FormControl>
                             </FormItem>
                           )}
                         />
@@ -173,7 +215,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.resultadoLocal`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-xs uppercase">Goles Local</FormLabel>
+                              <FormLabel className="text-xs uppercase">Goles</FormLabel>
                               <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
                             </FormItem>
                           )}
@@ -186,7 +228,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="flex items-center gap-2 text-xs uppercase"><Users className="w-3 h-3" /> Equipo Visitante</FormLabel>
-                              <FormControl><Input {...field} placeholder="Nombre visitante" /></FormControl>
+                              <FormControl><Input {...field} /></FormControl>
                             </FormItem>
                           )}
                         />
@@ -195,7 +237,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                           name={`partidos.${index}.resultadoVisitante`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="text-xs uppercase">Goles Visitante</FormLabel>
+                              <FormLabel className="text-xs uppercase">Goles</FormLabel>
                               <FormControl><Input {...field} className="text-center font-bold" /></FormControl>
                             </FormItem>
                           )}
