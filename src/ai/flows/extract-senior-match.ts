@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Extrae datos de un partido Senior (Regional/Juvenil) desde una imagen.
+ * @fileOverview Extrae y limpia datos de un partido Senior (Regional/Juvenil) desde una imagen.
  */
 
 import {ai} from '@/ai/genkit';
@@ -11,14 +11,14 @@ const ExtractSeniorMatchInputSchema = z.object({
 });
 
 const ExtractSeniorMatchOutputSchema = z.object({
-  category: z.string().describe("Categoría del partido (ej. JUVENIL PRIMERA, REGIONAL SEGUNDA)"),
-  rival: z.string().describe("Nombre del equipo rival"),
+  category: z.string().describe("Categoría limpia (ej. JUVENIL PRIMERA, REGIONAL SEGUNDA)"),
+  rival: z.string().describe("Nombre del equipo rival sin comillas ni letras de grupo"),
   isAway: z.boolean().describe("True si S.D. Ravelo juega como visitante"),
-  day: z.string().describe("Día de la semana"),
-  date: z.string().describe("Fecha (ej. 06/02)"),
-  time: z.string().describe("Hora (ej. 21:00)"),
-  field: z.string().describe("Campo de juego"),
-  matchday: z.string().describe("Jornada (ej. J.18 o Jor.18)"),
+  day: z.string().describe("Día de la semana en mayúsculas (ej. VIERNES)"),
+  date: z.string().describe("Fecha formateada (ej. 13 DE MARZO)"),
+  time: z.string().describe("Hora (ej. 20:30)"),
+  field: z.string().describe("Campo de juego en mayúsculas"),
+  matchday: z.string().describe("Jornada formateada (ej. J.18)"),
 });
 
 export type SeniorMatchData = z.infer<typeof ExtractSeniorMatchOutputSchema>;
@@ -28,14 +28,30 @@ export async function extractSeniorMatch(input: { imageDataUri: string }): Promi
     model: 'googleai/gemini-2.5-flash',
     prompt: [
       { media: { url: input.imageDataUri, contentType: 'image/jpeg' } },
-      { text: `Eres un experto analista deportivo. Extrae los datos del partido de S.D. RAVELO de la imagen.
+      { text: `Eres un experto analista deportivo. Extrae los datos del partido de S.D. RAVELO de la imagen y TRANSFÓRMALOS según estas reglas:
+
+      1. CATEGORÍA: 
+         - "LIGA PRIMERA JUVENIL..." -> "JUVENIL PRIMERA"
+         - "SEGUNDA REGIONAL..." -> "REGIONAL SEGUNDA"
+         - Elimina "GRUPO X" o cualquier texto adicional.
       
-      Reglas:
-      1. Identifica si S.D. RAVELO es LOCAL o VISITANTE. Si es visitante, isAway = true.
-      2. Extrae el nombre del RIVAL.
-      3. Extrae la CATEGORÍA (Regional, Juvenil, etc).
-      4. Extrae día, fecha, hora, campo y jornada.
-      5. Devuelve solo el JSON.` }
+      2. EQUIPO RIVAL:
+         - Limpia el nombre: quita comillas, quita "A", "B" o "C" al final.
+         - Ejemplo: "C.D. SAUZAL SABATER 'B'" -> "C.D. SAUZAL SABATER"
+      
+      3. FECHA Y DÍA:
+         - Día: "Viernes" -> "VIERNES" (siempre en mayúsculas).
+         - Fecha: "13-03-2026" -> "13 DE MARZO" (usa el nombre del mes en español).
+      
+      4. JORNADA:
+         - "24" o "Jor. 24" -> "J.24"
+      
+      5. LOCAL/VISITANTE:
+         - Si S.D. RAVELO aparece a la derecha o como visitante, isAway = true.
+      
+      6. IMPORTANTE: 
+         - Si no detectas un campo, devuélvelo vacío "". 
+         - NUNCA uses la palabra "UNKNOWN" o "NULL".` }
     ],
     output: { schema: ExtractSeniorMatchOutputSchema }
   });

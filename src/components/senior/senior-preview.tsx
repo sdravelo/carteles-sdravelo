@@ -13,15 +13,54 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1080;
 
-// COORDENADAS ESTIMADAS
 const POSITIONS = {
-  yellowBar: 185, // Y para datos en franja amarilla
-  whiteBox: 285,  // Y para categoría en recuadro blanco
-  teamsY: 650,    // Y para nombres y logos de equipos
-  vsY: 650,       // Y para el VS
-  timeY: 820,     // Y para la hora
-  logosY: 500,    // Y para el centro de los logos
+  yellowBar: 185,
+  whiteBox: 285,
+  teamsY: 650,
+  vsY: 650,
+  timeY: 820,
+  logosY: 500,
 };
+
+// Funciones de limpieza y transformación
+function cleanText(text: string | null | undefined): string {
+  if (!text) return "";
+  const val = String(text).trim();
+  if (val.toUpperCase() === "UNKNOWN" || val.toUpperCase() === "NULL") return "";
+  return val;
+}
+
+function cleanTeamName(name: string): string {
+  let clean = cleanText(name);
+  if (!clean) return "";
+  // Quitar comillas y letras de grupo al final (A, B, C)
+  clean = clean.replace(/["']/g, "");
+  clean = clean.replace(/\s+[ABC]$/i, "");
+  return clean.toUpperCase().trim();
+}
+
+function cleanCategory(cat: string): string {
+  let clean = cleanText(cat).toUpperCase();
+  if (!clean) return "";
+  
+  // Reglas específicas de unificación
+  if (clean.includes("PRIMERA JUVENIL")) return "JUVENIL PRIMERA";
+  if (clean.includes("SEGUNDA REGIONAL")) return "REGIONAL SEGUNDA";
+  
+  // Limpieza genérica si no encaja en las anteriores
+  clean = clean.replace(/^LIGA\s+/, "");
+  clean = clean.replace(/,?\s*GRUPO\s+\d+.*$/, "");
+  
+  return clean.trim();
+}
+
+function formatMatchday(val: string): string {
+  let clean = cleanText(val).toUpperCase().replace(/\s/g, "");
+  if (!clean) return "";
+  if (clean.startsWith("JOR.")) clean = clean.replace("JOR.", "J.");
+  if (!clean.startsWith("J.")) clean = "J." + clean;
+  return clean;
+}
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 20) {
   let size = startSize;
@@ -56,13 +95,13 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // 1. FRANJA AMARILLA (Día Fecha Campo Jornada)
-        const yellowParts = [
-          data.day,
-          data.date,
-          data.field,
-          data.matchday
-        ].filter(p => p && p.trim() !== "");
+        // 1. FRANJA AMARILLA (Limpia y formateada)
+        const day = cleanText(data.day);
+        const date = cleanText(data.date);
+        const field = cleanText(data.field);
+        const matchday = formatMatchday(data.matchday);
+
+        const yellowParts = [day, date, field, matchday].filter(p => p !== "");
 
         if (yellowParts.length > 0) {
           const yellowText = yellowParts.join("   ").toUpperCase();
@@ -71,64 +110,66 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
         }
 
-        // 2. RECUADRO BLANCO (Categoría)
-        if (data.category && data.category.trim() !== "") {
+        // 2. RECUADRO BLANCO (Categoría Unificada)
+        const category = cleanCategory(data.category);
+        if (category) {
           ctx.font = `bold 36px Arial`;
           ctx.fillStyle = '#0d2a4a';
-          ctx.fillText(data.category.toUpperCase(), TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
+          ctx.fillText(category, TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
         }
 
-        // 3. LOGOS Y NOMBRES (Lógica de Inversión)
+        // 3. LOGOS Y NOMBRES (Inversión Automática)
         const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
         const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
-        const localName = data.isAway ? data.rivalName : 'S.D. RAVELO';
-        const awayName = data.isAway ? 'S.D. RAVELO' : data.rivalName;
+        const localNameRaw = data.isAway ? data.rivalName : 'S.D. RAVELO';
+        const awayNameRaw = data.isAway ? 'S.D. RAVELO' : data.rivalName;
 
-        // Solo dibujamos si hay contenido o si es el nombre fijo de Ravelo y el usuario ha interactuado
-        const hasInteraction = data.rivalName || data.category || data.date;
+        const localName = cleanTeamName(localNameRaw);
+        const awayName = cleanTeamName(awayNameRaw);
 
-        // Dibujar logos si existen
-        const drawLogo = (src: string | null, x: number) => {
-          if (!src) return;
-          const logoImg = new Image();
-          logoImg.crossOrigin = "anonymous";
-          logoImg.src = src;
-          logoImg.onload = () => {
-            const size = 280;
-            ctx.drawImage(logoImg, x - size/2, POSITIONS.logosY - size/2, size, size);
+        // Solo dibujamos si hay contenido real
+        const hasContent = localName || awayName || category || date;
+
+        if (hasContent) {
+          // Logos
+          const drawLogo = (src: string | null, x: number) => {
+            if (!src) return;
+            const logoImg = new Image();
+            logoImg.crossOrigin = "anonymous";
+            logoImg.src = src;
+            logoImg.onload = () => {
+              const size = 280;
+              ctx.drawImage(logoImg, x - size/2, POSITIONS.logosY - size/2, size, size);
+            };
           };
-        };
 
-        if (localLogo) drawLogo(localLogo, 280);
-        if (awayLogo) drawLogo(awayLogo, 800);
+          if (localLogo) drawLogo(localLogo, 280);
+          if (awayLogo) drawLogo(awayLogo, 800);
 
-        // Nombres de equipos - Solo si hay un rival definido o alguna interacción
-        if (hasInteraction) {
+          // Nombres
           ctx.fillStyle = '#ffffff';
-          
-          if (localName && localName.trim() !== "") {
-            const nameFontSize = fitText(ctx, localName.toUpperCase(), 400, 48, 24);
-            ctx.font = `bold ${nameFontSize}px Arial`;
-            ctx.fillText(localName.toUpperCase(), 280, POSITIONS.teamsY);
+          if (localName) {
+            const size = fitText(ctx, localName, 400, 48, 24);
+            ctx.font = `bold ${size}px Arial`;
+            ctx.fillText(localName, 280, POSITIONS.teamsY);
           }
-          
-          if (awayName && awayName.trim() !== "") {
-            const nameFontSize2 = fitText(ctx, awayName.toUpperCase(), 400, 48, 24);
-            ctx.font = `bold ${nameFontSize2}px Arial`;
-            ctx.fillText(awayName.toUpperCase(), 800, POSITIONS.teamsY);
+          if (awayName) {
+            const size = fitText(ctx, awayName, 400, 48, 24);
+            ctx.font = `bold ${size}px Arial`;
+            ctx.fillText(awayName, 800, POSITIONS.teamsY);
           }
 
-          // VS Central
+          // VS
           ctx.font = `bold 80px Arial`;
-          ctx.fillStyle = '#ffffff';
           ctx.fillText('VS', TEMPLATE_WIDTH / 2, POSITIONS.vsY);
         }
 
-        // HORA
-        if (data.time && data.time.trim() !== "") {
+        // 4. HORA
+        const time = cleanText(data.time);
+        if (time) {
           ctx.font = `bold 64px Arial`;
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(data.time, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
+          ctx.fillText(time.includes("H") ? time.toUpperCase() : `${time} H`, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
         }
 
         setImageLoaded(true);
@@ -168,7 +209,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         )}
       </div>
 
-      <Button onClick={handleExport} disabled={!backgroundImage || isExporting} className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg">
+      <Button onClick={handleExport} disabled={!backgroundImage || !imageLoaded || isExporting} className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg">
         {isExporting ? <Loader2 className="mr-2 animate-spin" /> : <Download className="mr-2" />}
         {isExporting ? 'EXPORTANDO...' : 'EXPORTAR CARTEL'}
       </Button>
