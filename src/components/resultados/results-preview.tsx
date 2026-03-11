@@ -11,12 +11,12 @@ interface ResultsPreviewProps {
   backgroundImage: string | null;
 }
 
-// RESOLUCIÓN REAL DE LA NUEVA PLANTILLA
+// RESOLUCIÓN REAL DE LA NUEVA PLANTILLA 1080x1280
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
-// FILAS (CENTRO VERTICAL DE LOS DATOS) - Actualizado para subir el texto
-const ROWS_Y = [300, 410, 520, 630, 740, 850, 960, 1070];
+// FILAS (CENTRO VERTICAL DE LOS DATOS) - Ajustado -10px para centrado visual
+const ROWS_Y = [290, 400, 510, 620, 730, 840, 950, 1060];
 
 // COLUMNAS (CENTRO DE CADA ZONA)
 const COLS_X = {
@@ -110,7 +110,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar canvas con el tamaño real
+    // Limpiar canvas con el tamaño real 1080x1280
     ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
     if (backgroundImage) {
@@ -121,7 +121,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         // 1. Dibujar fondo completo respetando tamaño real (1080x1280)
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
-        // 2. Dibujar solo datos de los partidos usando las nuevas coordenadas
+        // 2. Dibujar solo datos de los partidos usando las coordenadas fijas
         ROWS_Y.forEach((y, i) => {
           const match = data.partidos[i];
           if (!match) return;
