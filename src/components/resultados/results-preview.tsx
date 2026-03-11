@@ -29,8 +29,8 @@ const HEADER_X = {
 // COLUMNAS DATOS
 const COLS_X = {
   homeTeam: 165,
-  homeGoals: 496, // Micro-ajuste: 1px a la derecha respecto a 495
-  awayGoals: 576, // Micro-ajuste: 1px a la derecha respecto a 575
+  homeGoals: 496, 
+  awayGoals: 576, 
   awayTeam: 915,
 };
 
@@ -69,21 +69,20 @@ function cleanTeamName(name: any): string {
 function cleanMatchday(text: any): string {
   if (!text) return "";
   let val = String(text).trim();
-  // Unificar J.X o JX a Jor.X
   if (val.toUpperCase().startsWith("J.") && !val.toUpperCase().startsWith("JOR.")) {
     return val.replace(/J\./i, "Jor.");
   }
   return val;
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 14) {
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 12) {
   let size = startSize;
-  while (size >= minSize) {
-    ctx.font = `700 ${size}px Arial`;
-    if (ctx.measureText(String(text)).width <= maxWidth) return size;
+  ctx.font = `700 ${size}px Arial`;
+  while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
     size--;
+    ctx.font = `700 ${size}px Arial`;
   }
-  return minSize;
+  return size;
 }
 
 function drawText(ctx: CanvasRenderingContext2D, text: any, x: number, y: number, maxWidth: number, startSize: number, align: CanvasTextAlign = "center") {
@@ -92,7 +91,7 @@ function drawText(ctx: CanvasRenderingContext2D, text: any, x: number, y: number
   const value = String(text).trim();
   if (!value) return;
 
-  const fontSize = fitText(ctx, value, maxWidth, startSize, 14);
+  const fontSize = fitText(ctx, value, maxWidth, startSize, 12);
 
   ctx.font = `700 ${fontSize}px Arial`;
   ctx.fillStyle = "#ffffff";
@@ -127,25 +126,23 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           // RENDER CABECERA
           const headerY = HEADER_ROWS_Y[i] + 4;
           
-          // Fecha + Hora (Izquierda)
           const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
           drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
           
-          // Jornada (Derecha) - Limpiar formato
           drawText(ctx, cleanMatchday(match.jornada), HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
 
-          // RENDER DATOS (HUECO OSCURO)
+          // RENDER DATOS
           const dataY = ROWS_Y[i];
           
-          // Equipo Local
-          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 24);
+          // Equipo Local (Tamaño reducido de 24 a 21 para mejor ajuste)
+          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 21);
           
-          // Goles - Bajados un punto más (+3) para centrado perfecto tras subir el punto solicitado
+          // Goles
           drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY + 3, MAX_WIDTHS.homeGoals, 30);
           drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY + 3, MAX_WIDTHS.awayGoals, 30);
           
-          // Equipo Visitante
-          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 24);
+          // Equipo Visitante (Tamaño reducido de 24 a 21)
+          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 21);
         });
 
         setImageLoaded(true);

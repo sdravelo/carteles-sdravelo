@@ -15,6 +15,17 @@ const TEMPLATE_HEIGHT = 1350;
 
 const MATCH_ROWS = [260, 380, 500, 620, 740, 860];
 const DATA_OFFSET = 55;
+const MAX_LINE_WIDTH = 980;
+
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 20) {
+  let size = startSize;
+  ctx.font = `bold ${size}px Arial`;
+  while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
+    size--;
+    ctx.font = `bold ${size}px Arial`;
+  }
+  return size;
+}
 
 export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -42,26 +53,27 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
           const y = MATCH_ROWS[i];
 
           // LÍNEA 1: EQUIPO (+ RIVAL si no descansa)
-          ctx.font = 'bold 64px Arial';
-          ctx.fillStyle = '#0d2a4a';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-
+          // Reducido tamaño base de 64 a 54 para mejor encaje dinámico
           let line1 = match.teamName;
           if (!match.rest && match.rival) {
             line1 = `${match.teamName} & ${match.rival}`;
           }
           
+          const teamFontSize = fitText(ctx, line1.toUpperCase(), MAX_LINE_WIDTH, 54, 24);
+          ctx.font = `bold ${teamFontSize}px Arial`;
+          ctx.fillStyle = '#0d2a4a';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
           ctx.fillText(line1.toUpperCase(), TEMPLATE_WIDTH / 2, y);
 
           // LÍNEA 2: DATOS O DESCANSA
-          ctx.font = 'bold 42px Arial';
-          ctx.fillStyle = '#ffffff';
-          
           let line2 = match.rest 
             ? 'DESCANSA' 
             : `${match.day || ''} ${match.date || ''} ${match.time || ''} ${match.field || ''}`.trim();
           
+          const dataFontSize = fitText(ctx, line2.toUpperCase(), MAX_LINE_WIDTH, 42, 20);
+          ctx.font = `bold ${dataFontSize}px Arial`;
+          ctx.fillStyle = '#ffffff';
           ctx.fillText(line2.toUpperCase(), TEMPLATE_WIDTH / 2, y + DATA_OFFSET);
         });
 
