@@ -20,7 +20,7 @@ const ROWS_Y = [290, 400, 510, 620, 730, 840, 950, 1060];
 // FILAS DE CABECERA (CENTRO VERTICAL DE LA BARRA VERDE)
 const HEADER_ROWS_Y = [232, 342, 452, 562, 672, 782, 892, 1002];
 
-// COLUMNAS CABECERA (NO DIBUJAMOS CENTRO PORQUE YA ESTÁ EN EL FONDO)
+// COLUMNAS CABECERA
 const HEADER_X = {
   left: 120,
   right: 955,
@@ -124,8 +124,9 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         data.partidos.forEach((match, i) => {
           if (!match) return;
 
-          // RENDER CABECERA (NO DIBUJAMOS CATEGORÍA, YA ESTÁ EN EL FONDO)
-          const headerY = HEADER_ROWS_Y[i];
+          // RENDER CABECERA
+          // Bajamos el texto de la cabecera 4px para que no parezca que flota
+          const headerY = HEADER_ROWS_Y[i] + 4;
           
           // Fecha + Hora (Izquierda)
           const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
@@ -137,15 +138,16 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           // RENDER DATOS (HUECO OSCURO)
           const dataY = ROWS_Y[i];
           
-          // Equipo Local - Subir 5px
-          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY - 5, MAX_WIDTHS.homeTeam, 24);
+          // Equipo Local - Centrado real
+          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 24);
           
-          // Goles - Ajustado: Bajado 3px (desde -10px a -7px) para centrado perfecto
-          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY - 7, MAX_WIDTHS.homeGoals, 30);
-          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY - 7, MAX_WIDTHS.awayGoals, 30);
+          // Goles - Bajados para centrado perfecto en los óvalos negros
+          // Ajustado a dataY + 2 para compensar visualmente la fuente bold
+          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY + 2, MAX_WIDTHS.homeGoals, 30);
+          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY + 2, MAX_WIDTHS.awayGoals, 30);
           
-          // Equipo Visitante - Subir 5px
-          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY - 5, MAX_WIDTHS.awayTeam, 24);
+          // Equipo Visitante - Centrado real
+          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 24);
         });
 
         setImageLoaded(true);
