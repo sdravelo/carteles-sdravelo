@@ -22,7 +22,6 @@ const MatchResultSchema = z.object({
   equipoVisitante: z.string(),
   fecha: z.string().optional().describe('Fecha del partido (ej. 06-03-2026)'),
   hora: z.string().optional().describe('Hora del partido (ej. 21:00)'),
-  categoria: z.string().optional().describe('Nombre de la categoría o liga'),
   jornada: z.string().optional().describe('Número de jornada (ej. Jor.20)'),
 });
 
@@ -45,12 +44,12 @@ const extractResultsPrompt = ai.definePrompt({
   1. Equipo Local y Equipo Visitante.
   2. Marcador (Goles local y visitante).
   3. Fecha y Hora.
-  4. Categoría/Liga y Jornada.
+  4. Jornada.
   
   REGLAS CRÍTICAS:
   1. Devuelve un array con los partidos detectados (máximo 8).
-  2. NO incluyas NINGÚN texto adicional fuera del JSON (como "Aquí tienes...", "Espero que...").
-  3. Si no detectas un campo específico (como la hora o jornada), deja el campo como un string vacío.
+  2. NO incluyas NINGÚN texto adicional fuera del JSON.
+  3. Si no detectas un campo específico, deja el campo como un string vacío.
   4. La jornada debe tener el formato "Jor.X" si es posible.
 
   Imagen: {{media url=imageDataUri}}

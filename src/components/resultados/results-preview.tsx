@@ -20,10 +20,9 @@ const ROWS_Y = [290, 400, 510, 620, 730, 840, 950, 1060];
 // FILAS DE CABECERA (CENTRO VERTICAL DE LA BARRA VERDE)
 const HEADER_ROWS_Y = [232, 342, 452, 562, 672, 782, 892, 1002];
 
-// COLUMNAS CABECERA
+// COLUMNAS CABECERA (NO DIBUJAMOS CENTRO PORQUE YA ESTÁ EN EL FONDO)
 const HEADER_X = {
   left: 120,
-  center: 540,
   right: 955,
 };
 
@@ -40,7 +39,6 @@ const MAX_WIDTHS = {
   homeGoals: 52,
   awayGoals: 52,
   awayTeam: 340,
-  headerCenter: 500,
   headerSides: 200,
 };
 
@@ -116,15 +114,12 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         data.partidos.forEach((match, i) => {
           if (!match) return;
 
-          // RENDER CABECERA (BARRA VERDE)
+          // RENDER CABECERA (NO DIBUJAMOS CATEGORÍA, YA ESTÁ EN EL FONDO)
           const headerY = HEADER_ROWS_Y[i];
           
           // Fecha + Hora (Izquierda)
           const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
           drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
-          
-          // Categoría (Centro)
-          drawText(ctx, match.categoria, HEADER_X.center, headerY, MAX_WIDTHS.headerCenter, 24, "center");
           
           // Jornada (Derecha)
           drawText(ctx, match.jornada, HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");

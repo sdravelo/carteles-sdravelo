@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm, FormProvider } from 'react-use-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { ResultsForm } from './results-form';
@@ -9,7 +9,6 @@ import { ResultsPreview } from './results-preview';
 import { Card } from '@/components/ui/card';
 
 const partidoSchema = z.object({
-  categoria: z.string().optional(),
   fecha: z.string().optional(),
   hora: z.string().optional(),
   jornada: z.string().optional(),
@@ -25,7 +24,7 @@ const resultsSchema = z.object({
 
 export type ResultsFormData = z.infer<typeof resultsSchema>;
 
-const categoriasFijas = [
+export const CATEGORIAS_FIJAS = [
   'SEGUNDA REGIONAL G.1',
   'JUVENIL PRIMERA G.1',
   'INFANTIL SEGUNDA G.3',
@@ -42,8 +41,7 @@ export function ResultsEditor() {
   const form = useForm<ResultsFormData>({
     resolver: zodResolver(resultsSchema),
     defaultValues: {
-      partidos: categoriasFijas.map((cat) => ({
-        categoria: cat,
+      partidos: CATEGORIAS_FIJAS.map(() => ({
         fecha: '',
         hora: '',
         jornada: '',
@@ -63,7 +61,7 @@ export function ResultsEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Resultados</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Sube tu fondo y la imagen de resultados. El sistema extraerá automáticamente fechas, horas, categorías y marcadores.
+            Las categorías están fijas en el fondo. Sube la imagen de la federación y el sistema rellenará los datos automáticamente.
           </p>
         </header>
         

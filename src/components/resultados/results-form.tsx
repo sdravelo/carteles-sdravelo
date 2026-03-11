@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { useFormContext, useFieldArray } from 'react-hook-form';
-import { ResultsFormData } from './results-editor';
+import { ResultsFormData, CATEGORIAS_FIJAS } from './results-editor';
 import { processResultsImage } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Users, Hash, Calendar, Clock } from 'lucide-react';
+import { Loader2, ImageIcon, Users, Hash, Calendar, Clock, BadgeCheck } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -35,7 +35,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
     }
   };
 
-  const cleanAIText = (text: string | null | undefined) => {
+  const cleanAIText = (text: any) => {
     if (!text) return "";
     const forbidden = ["If you want", "let me know", "analyze more", "specific requirements", "Aquí tienes"];
     const value = String(text).trim();
@@ -62,12 +62,12 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
       if (result.success && result.data) {
         const currentPartidos = form.getValues('partidos');
         
+        // Mapear los partidos detectados en orden a las filas fijas
         const updatedPartidos = currentPartidos.map((p, index) => {
           const aiMatch = result.data[index];
           if (aiMatch) {
             return {
               ...p,
-              categoria: cleanAIText(aiMatch.categoria) || p.categoria,
               fecha: cleanAIText(aiMatch.fecha) || p.fecha,
               hora: cleanAIText(aiMatch.hora) || p.hora,
               jornada: cleanAIText(aiMatch.jornada) || p.jornada,
@@ -83,7 +83,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
         form.setValue('partidos', updatedPartidos);
         toast({
           title: 'Datos Extraídos',
-          description: 'Se han detectado marcadores, fechas y categorías correctamente.',
+          description: 'Se han rellenado las filas disponibles con los datos detectados.',
         });
       } else {
         toast({
@@ -106,7 +106,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
         <Card className="border-2 border-dashed">
           <CardContent className="pt-6 text-center">
             <ImageUpload onUpload={setBackgroundImage} />
-            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla estándar de 1080x1280.</p>
+            <p className="text-xs text-muted-foreground mt-2">Usa la plantilla fija de 1080x1280.</p>
           </CardContent>
         </Card>
       </section>
@@ -142,30 +142,23 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
         </div>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Revisa o completa los datos extraídos para cada partido.</CardDescription>
+            <CardDescription>Completa los datos para cada una de las 8 categorías fijas.</CardDescription>
           </CardHeader>
           <CardContent>
             <Accordion type="single" collapsible className="w-full">
               {fields.map((field, index) => (
                 <AccordionItem key={field.id} value={`item-${index}`} className="border-b last:border-0">
                   <AccordionTrigger className="text-sm font-bold hover:no-underline py-4">
-                    <div className="flex items-center gap-2">
-                      <Hash className="w-4 h-4 text-primary" />
-                      {form.watch(`partidos.${index}.categoria`) || `Partido ${index + 1}`}
+                    <div className="flex flex-col items-start text-left">
+                      <div className="flex items-center gap-2 text-primary">
+                        <BadgeCheck className="w-4 h-4" />
+                        <span className="uppercase tracking-tight text-xs font-bold">Fila {index + 1}</span>
+                      </div>
+                      <span className="text-base">{CATEGORIAS_FIJAS[index]}</span>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent className="space-y-6 pt-2 pb-6">
                     <div className="grid grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name={`partidos.${index}.categoria`}
-                        render={({ field }) => (
-                          <FormItem className="col-span-2">
-                            <FormLabel className="text-xs uppercase">Categoría / Liga</FormLabel>
-                            <FormControl><Input {...field} /></FormControl>
-                          </FormItem>
-                        )}
-                      />
                       <FormField
                         control={form.control}
                         name={`partidos.${index}.fecha`}
@@ -190,7 +183,7 @@ export function ResultsForm({ setBackgroundImage }: ResultsFormProps) {
                         control={form.control}
                         name={`partidos.${index}.jornada`}
                         render={({ field }) => (
-                          <FormItem>
+                          <FormItem className="col-span-2">
                             <FormLabel className="text-xs uppercase">Jornada</FormLabel>
                             <FormControl><Input {...field} placeholder="Jor.X" /></FormControl>
                           </FormItem>
