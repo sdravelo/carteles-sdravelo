@@ -2,6 +2,7 @@
 
 import { extractMatchDataFromPDF } from '@/ai/flows/extract-match-data-from-pdf';
 import { extractResultsFromImage } from '@/ai/flows/extract-results-from-image';
+import { extractFutbolBaseMatches } from '@/ai/flows/extract-futbol-base-matches';
 
 export async function processPdf(data: { pdfDataUri: string; posterType: 'Regional' | 'Juvenil' | 'Fútbol Base' }) {
     try {
@@ -12,7 +13,7 @@ export async function processPdf(data: { pdfDataUri: string; posterType: 'Region
         return { success: true, data: result.matchDetails };
     } catch (error) {
         console.error("Error processing PDF:", error);
-        return { success: false, error: "No se pudieron extraer los datos del PDF. Por favor, comprueba el formato y el contenido del archivo." };
+        return { success: false, error: "No se pudieron extraer los datos del PDF." };
     }
 }
 
@@ -24,6 +25,18 @@ export async function processResultsImage(data: { imageDataUri: string }) {
         return { success: true, data: result.partidos };
     } catch (error) {
         console.error("Error processing results image:", error);
-        return { success: false, error: "No se pudieron extraer los resultados de la imagen. Por favor, inténtalo de nuevo con una imagen más clara." };
+        return { success: false, error: "No se pudieron extraer los resultados." };
+    }
+}
+
+export async function processFutbolBaseImage(data: { imageDataUri: string }) {
+    try {
+        const result = await extractFutbolBaseMatches({
+            imageDataUri: data.imageDataUri,
+        });
+        return { success: true, data: result.matches };
+    } catch (error) {
+        console.error("Error processing futbol base image:", error);
+        return { success: false, error: "No se pudieron extraer los partidos de fútbol base." };
     }
 }

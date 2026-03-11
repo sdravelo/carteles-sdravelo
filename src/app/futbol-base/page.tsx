@@ -1,5 +1,9 @@
-import { PosterEditor } from "@/components/poster/poster-editor";
+import { FutbolBaseEditor } from "@/components/futbol-base/futbol-base-editor";
 
 export default function FutbolBasePage() {
-    return <PosterEditor posterType="Fútbol Base" />;
+    return (
+        <div className="min-h-screen bg-background">
+            <FutbolBaseEditor />
+        </div>
+    );
 }
