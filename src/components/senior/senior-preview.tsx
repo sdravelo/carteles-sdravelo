@@ -22,7 +22,6 @@ const POSITIONS = {
   logosY: 500,
 };
 
-// Funciones de limpieza y transformación
 function cleanText(text: string | null | undefined): string {
   if (!text) return "";
   const val = String(text).trim();
@@ -33,7 +32,6 @@ function cleanText(text: string | null | undefined): string {
 function cleanTeamName(name: string): string {
   let clean = cleanText(name);
   if (!clean) return "";
-  // Quitar comillas y letras de grupo al final (A, B, C)
   clean = clean.replace(/["']/g, "");
   clean = clean.replace(/\s+[ABC]$/i, "");
   return clean.toUpperCase().trim();
@@ -42,15 +40,10 @@ function cleanTeamName(name: string): string {
 function cleanCategory(cat: string): string {
   let clean = cleanText(cat).toUpperCase();
   if (!clean) return "";
-  
-  // Reglas específicas de unificación
   if (clean.includes("PRIMERA JUVENIL")) return "JUVENIL PRIMERA";
   if (clean.includes("SEGUNDA REGIONAL")) return "REGIONAL SEGUNDA";
-  
-  // Limpieza genérica si no encaja en las anteriores
   clean = clean.replace(/^LIGA\s+/, "");
   clean = clean.replace(/,?\s*GRUPO\s+\d+.*$/, "");
-  
   return clean.trim();
 }
 
@@ -95,7 +88,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // 1. FRANJA AMARILLA (Limpia y formateada)
+        // 1. FRANJA AMARILLA (Solo si hay datos)
         const day = cleanText(data.day);
         const date = cleanText(data.date);
         const field = cleanText(data.field);
@@ -110,7 +103,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
         }
 
-        // 2. RECUADRO BLANCO (Categoría Unificada)
+        // 2. RECUADRO BLANCO (Solo si hay datos)
         const category = cleanCategory(data.category);
         if (category) {
           ctx.font = `bold 36px Arial`;
@@ -118,20 +111,20 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           ctx.fillText(category, TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
         }
 
-        // 3. LOGOS Y NOMBRES (Inversión Automática)
-        const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
-        const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
-        const localNameRaw = data.isAway ? data.rivalName : 'S.D. RAVELO';
-        const awayNameRaw = data.isAway ? 'S.D. RAVELO' : data.rivalName;
+        // 3. LOGOS Y NOMBRES
+        // Solo mostramos nombres y VS si el usuario ha introducido al menos el RIVAL
+        const rivalNameClean = cleanTeamName(data.rivalName);
+        
+        if (rivalNameClean) {
+          const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
+          const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
+          const localNameRaw = data.isAway ? data.rivalName : 'S.D. RAVELO';
+          const awayNameRaw = data.isAway ? 'S.D. RAVELO' : data.rivalName;
 
-        const localName = cleanTeamName(localNameRaw);
-        const awayName = cleanTeamName(awayNameRaw);
+          const localName = cleanTeamName(localNameRaw);
+          const awayName = cleanTeamName(awayNameRaw);
 
-        // Solo dibujamos si hay contenido real
-        const hasContent = localName || awayName || category || date;
-
-        if (hasContent) {
-          // Logos
+          // Dibujar Logos
           const drawLogo = (src: string | null, x: number) => {
             if (!src) return;
             const logoImg = new Image();
@@ -146,7 +139,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           if (localLogo) drawLogo(localLogo, 280);
           if (awayLogo) drawLogo(awayLogo, 800);
 
-          // Nombres
+          // Dibujar Nombres
           ctx.fillStyle = '#ffffff';
           if (localName) {
             const size = fitText(ctx, localName, 400, 48, 24);
@@ -169,7 +162,8 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         if (time) {
           ctx.font = `bold 64px Arial`;
           ctx.fillStyle = '#ffffff';
-          ctx.fillText(time.includes("H") ? time.toUpperCase() : `${time} H`, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
+          const timeText = time.includes("H") ? time.toUpperCase() : `${time} H`;
+          ctx.fillText(timeText, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
         }
 
         setImageLoaded(true);
