@@ -15,7 +15,7 @@ const TEMPLATE_HEIGHT = 1350;
 
 // SISTEMA DE ZONAS FIJAS SEGÚN PLANTILLA
 const ZONES = {
-  TOP_BAR: { x: 540, y: 345 },
+  TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
   LEFT_NAME: { x: 260, y: 640 },
   TIME_BOX: { x: 260, y: 735 },
@@ -53,6 +53,19 @@ function splitCategory(category: string): string[] {
     return [words[0], words.slice(1).join(" ")];
   }
   return [cleaned];
+}
+
+/**
+ * Ajusta el tamaño de la fuente para que el texto quepa en un ancho máximo.
+ */
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18) {
+  let size = startSize;
+  ctx.font = `bold ${size}px Arial`;
+  while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
+    size--;
+    ctx.font = `bold ${size}px Arial`;
+  }
+  return size;
 }
 
 export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
@@ -100,7 +113,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const bgImg = await loadImage(backgroundImage);
       ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-      // 1. FRANJA AMARILLA (Independiente del resto de datos)
+      // 1. FRANJA AMARILLA
       const topParts = [];
       const day = cleanText(data.day);
       const date = cleanText(data.date);
@@ -122,7 +135,9 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
 
       if (topParts.length > 0) {
         const topLine = topParts.join("   ");
-        drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, "bold 24px Arial", "#000000");
+        // Tamaño de fuente aumentado a 42px para la franja amarilla
+        const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 42);
+        drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `bold ${topFontSize}px Arial`, "#000000");
       }
 
       // 2. CATEGORÍA (Dos líneas)
@@ -143,7 +158,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         drawCenteredText(ctx, timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "bold 28px Arial", "#ffffff");
       }
 
-      // 4. LOGOS Y NOMBRES (Solo si hay rival o logos)
+      // 4. LOGOS Y NOMBRES
       const leftLogoSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
       const rightLogoSrc = data.isAway ? data.raveloLogo : data.rivalLogo;
       
