@@ -9,13 +9,13 @@ import { SeniorPreview } from './senior-preview';
 import { Card } from '@/components/ui/card';
 
 const seniorSchema = z.object({
-  category: z.string().default('REGIONAL SEGUNDA'),
-  day: z.string().default('SABADO'),
-  date: z.string().default('07/02'),
-  field: z.string().default('RAVELO'),
-  matchday: z.string().default('J.18'),
-  time: z.string().default('18:00'),
-  rivalName: z.string().default('EQUIPO RIVAL'),
+  category: z.string().default(''),
+  day: z.string().default(''),
+  date: z.string().default(''),
+  field: z.string().default(''),
+  matchday: z.string().default(''),
+  time: z.string().default(''),
+  rivalName: z.string().default(''),
   rivalLogo: z.string().nullable().default(null),
   isAway: z.boolean().default(false),
   raveloLogo: z.string().nullable().default(null),
@@ -29,14 +29,16 @@ export function SeniorEditor() {
   const form = useForm<SeniorFormData>({
     resolver: zodResolver(seniorSchema),
     defaultValues: {
-      category: 'REGIONAL SEGUNDA',
-      day: 'SABADO',
-      date: '07/02',
-      field: 'RAVELO',
-      matchday: 'J.18',
-      time: '18:00',
-      rivalName: 'EQUIPO RIVAL',
+      category: '',
+      day: '',
+      date: '',
+      field: '',
+      matchday: '',
+      time: '',
+      rivalName: '',
       isAway: false,
+      rivalLogo: null,
+      raveloLogo: null,
     },
   });
 

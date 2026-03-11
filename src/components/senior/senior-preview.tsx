@@ -13,7 +13,7 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1080;
 
-// COORDENADAS ESTIMADAS (AJUSTAR SEGÚN PLANTILLA)
+// COORDENADAS ESTIMADAS
 const POSITIONS = {
   yellowBar: 185, // Y para datos en franja amarilla
   whiteBox: 285,  // Y para categoría en recuadro blanco
@@ -57,21 +57,35 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ctx.textBaseline = 'middle';
 
         // 1. FRANJA AMARILLA (Día Fecha Campo Jornada)
-        const yellowText = `${data.day} ${data.date}   ${data.field}   ${data.matchday}`.toUpperCase();
-        ctx.font = `bold 32px Arial`;
-        ctx.fillStyle = '#000000';
-        ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
+        const yellowParts = [
+          data.day,
+          data.date,
+          data.field,
+          data.matchday
+        ].filter(p => p && p.trim() !== "");
+
+        if (yellowParts.length > 0) {
+          const yellowText = yellowParts.join("   ").toUpperCase();
+          ctx.font = `bold 32px Arial`;
+          ctx.fillStyle = '#000000';
+          ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
+        }
 
         // 2. RECUADRO BLANCO (Categoría)
-        ctx.font = `bold 36px Arial`;
-        ctx.fillStyle = '#0d2a4a';
-        ctx.fillText(data.category.toUpperCase(), TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
+        if (data.category && data.category.trim() !== "") {
+          ctx.font = `bold 36px Arial`;
+          ctx.fillStyle = '#0d2a4a';
+          ctx.fillText(data.category.toUpperCase(), TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
+        }
 
         // 3. LOGOS Y NOMBRES (Lógica de Inversión)
         const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
         const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
         const localName = data.isAway ? data.rivalName : 'S.D. RAVELO';
         const awayName = data.isAway ? 'S.D. RAVELO' : data.rivalName;
+
+        // Solo dibujamos si hay contenido o si es el nombre fijo de Ravelo y el usuario ha interactuado
+        const hasInteraction = data.rivalName || data.category || data.date;
 
         // Dibujar logos si existen
         const drawLogo = (src: string | null, x: number) => {
@@ -85,28 +99,37 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           };
         };
 
-        drawLogo(localLogo, 280);
-        drawLogo(awayLogo, 800);
+        if (localLogo) drawLogo(localLogo, 280);
+        if (awayLogo) drawLogo(awayLogo, 800);
 
-        // Nombres de equipos
-        ctx.fillStyle = '#ffffff';
-        const nameFontSize = fitText(ctx, localName.toUpperCase(), 400, 48, 24);
-        ctx.font = `bold ${nameFontSize}px Arial`;
-        ctx.fillText(localName.toUpperCase(), 280, POSITIONS.teamsY);
-        
-        const nameFontSize2 = fitText(ctx, awayName.toUpperCase(), 400, 48, 24);
-        ctx.font = `bold ${nameFontSize2}px Arial`;
-        ctx.fillText(awayName.toUpperCase(), 800, POSITIONS.teamsY);
+        // Nombres de equipos - Solo si hay un rival definido o alguna interacción
+        if (hasInteraction) {
+          ctx.fillStyle = '#ffffff';
+          
+          if (localName && localName.trim() !== "") {
+            const nameFontSize = fitText(ctx, localName.toUpperCase(), 400, 48, 24);
+            ctx.font = `bold ${nameFontSize}px Arial`;
+            ctx.fillText(localName.toUpperCase(), 280, POSITIONS.teamsY);
+          }
+          
+          if (awayName && awayName.trim() !== "") {
+            const nameFontSize2 = fitText(ctx, awayName.toUpperCase(), 400, 48, 24);
+            ctx.font = `bold ${nameFontSize2}px Arial`;
+            ctx.fillText(awayName.toUpperCase(), 800, POSITIONS.teamsY);
+          }
 
-        // VS Central
-        ctx.font = `bold 80px Arial`;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText('VS', TEMPLATE_WIDTH / 2, POSITIONS.vsY);
+          // VS Central
+          ctx.font = `bold 80px Arial`;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('VS', TEMPLATE_WIDTH / 2, POSITIONS.vsY);
+        }
 
         // HORA
-        ctx.font = `bold 64px Arial`;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(data.time, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
+        if (data.time && data.time.trim() !== "") {
+          ctx.font = `bold 64px Arial`;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(data.time, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
+        }
 
         setImageLoaded(true);
       };
