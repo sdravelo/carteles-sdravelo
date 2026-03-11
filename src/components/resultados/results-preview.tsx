@@ -140,9 +140,9 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           // Equipo Local - Subir 5px
           drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY - 5, MAX_WIDTHS.homeTeam, 24);
           
-          // Goles - Subir 10px
-          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY - 10, MAX_WIDTHS.homeGoals, 30);
-          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY - 10, MAX_WIDTHS.awayGoals, 30);
+          // Goles - Ajustado: Bajado 3px (desde -10px a -7px) para centrado perfecto
+          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY - 7, MAX_WIDTHS.homeGoals, 30);
+          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY - 7, MAX_WIDTHS.awayGoals, 30);
           
           // Equipo Visitante - Subir 5px
           drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY - 5, MAX_WIDTHS.awayTeam, 24);
