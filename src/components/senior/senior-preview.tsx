@@ -21,7 +21,7 @@ const ZONES = {
   TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
-  CATEGORY_BOX: { x: 810, y: 470 } 
+  CATEGORY_BOX: { x: 810, y: 475, maxWidth: 280 } 
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -113,41 +113,40 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const bgImg = await loadImage(backgroundImage);
       ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-      // 1. FRANJA AMARILLA
+      // 1. FRANJA AMARILLA (Grande y Adaptativa)
       const topParts = [];
       const day = cleanText(data.day);
       const date = cleanText(data.date);
       const field = cleanText(data.field);
       const matchday = cleanText(data.matchday);
 
-      let dayDateLine = "";
-      if (day && date) {
-        dayDateLine = `${day} ${date}`;
-      } else if (day) {
-        dayDateLine = day;
-      } else if (date) {
-        dayDateLine = date;
-      }
+      if (day && date) topParts.push(`${day} ${date}`);
+      else if (day) topParts.push(day);
+      else if (date) topParts.push(date);
 
-      if (dayDateLine) topParts.push(dayDateLine);
       if (field) topParts.push(field);
       if (matchday) topParts.push(matchday);
 
       if (topParts.length > 0) {
         const topLine = topParts.join("   ");
-        // Tamaño de fuente aumentado a 42px para la franja amarilla
         const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 42);
         drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `bold ${topFontSize}px Arial`, "#000000");
       }
 
-      // 2. CATEGORÍA (Dos líneas)
+      // 2. CATEGORÍA (Más grande y bien centrada en dos líneas)
       const catLines = splitCategory(data.category);
       if (catLines.length > 0) {
+        const baseFontSize = 40;
         if (catLines.length === 1) {
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, "bold 30px Arial", "#000000");
+          const fontSize = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, `bold ${fontSize}px Arial`, "#000000");
         } else {
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, 440, "bold 30px Arial", "#000000");
-          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, 500, "bold 30px Arial", "#000000");
+          const fontSize1 = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
+          const fontSize2 = fitText(ctx, catLines[1], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
+          
+          // Posicionamiento centrado verticalmente en el recuadro blanco
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y - 28, `bold ${fontSize1}px Arial`, "#000000");
+          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y + 28, `bold ${fontSize2}px Arial`, "#000000");
         }
       }
 
