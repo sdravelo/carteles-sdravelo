@@ -13,8 +13,8 @@ interface FutbolBasePreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// Se han subido todas las filas 60px para evitar colisión con patrocinadores inferiores
-const MATCH_ROWS = [200, 360, 520, 680, 840, 1000];
+// Se han subido las filas significativamente (inicio en 100) para dejar espacio libre abajo
+const MATCH_ROWS = [100, 260, 420, 580, 740, 900];
 const DATA_OFFSET = 55;
 const MAX_LINE_WIDTH = 980;
 
