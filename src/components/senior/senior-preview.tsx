@@ -11,23 +11,24 @@ interface SeniorPreviewProps {
 }
 
 const TEMPLATE_WIDTH = 1080;
-const TEMPLATE_HEIGHT = 1350; // Ajustado a proporción similar a la imagen
+const TEMPLATE_HEIGHT = 1350;
 
-const POSITIONS = {
-  yellowBar: 245,
-  whiteBox: { x: 670, y: 285, w: 340, h: 220 },
-  localLogo: { x: 235, y: 400 },
-  localName: { x: 235, y: 570 },
-  timeBox: { x: 135, y: 645, w: 265, h: 105 },
-  vs: { x: 540, y: 645 },
-  visitorLogo: { x: 815, y: 605 },
-  visitorName: { x: 815, y: 775 },
+// POSICIONES PROPORCIONADAS POR EL USUARIO (SOLO PARA TEXTO)
+const TEXT_POSITIONS = {
+  yellowBar: { x: 540, y: 347 },
+  category: { x: 800, y: 505 },
+  hour: { x: 220, y: 735 },
+  leftTeam: { x: 190, y: 635 },
+  rightTeam: { x: 850, y: 765 },
+  leftLogo: { x: 190, y: 460 },
+  rightLogo: { x: 850, y: 590 },
 };
 
 function cleanText(text: string | null | undefined): string {
   if (!text) return "";
   const val = String(text).trim();
-  if (val.toUpperCase() === "UNKNOWN" || val.toUpperCase() === "NULL") return "";
+  const forbidden = ["UNKNOWN", "NULL", "UNDEFINED"];
+  if (forbidden.includes(val.toUpperCase())) return "";
   return val;
 }
 
@@ -35,26 +36,9 @@ function cleanTeamName(name: string): string {
   let clean = cleanText(name);
   if (!clean) return "";
   clean = clean.replace(/["']/g, "");
+  // Quitar letras de grupo/equipo al final (ej. "A", "B") si están separadas
   clean = clean.replace(/\s+[ABC]$/i, "");
   return clean.toUpperCase().trim();
-}
-
-function cleanCategory(cat: string): string {
-  let clean = cleanText(cat).toUpperCase();
-  if (!clean) return "";
-  if (clean.includes("PRIMERA JUVENIL")) return "JUVENIL\nPRIMERA";
-  if (clean.includes("SEGUNDA REGIONAL")) return "REGIONAL\nSEGUNDA";
-  clean = clean.replace(/^LIGA\s+/, "");
-  clean = clean.replace(/,?\s*GRUPO\s+\d+.*$/, "");
-  return clean.trim().replace(/\s+/, "\n");
-}
-
-function formatMatchday(val: string): string {
-  let clean = cleanText(val).toUpperCase().replace(/\s/g, "");
-  if (!clean) return "";
-  if (clean.startsWith("JOR.")) clean = clean.replace("JOR.", "J.");
-  if (!clean.startsWith("J.")) clean = "J." + clean;
-  return clean;
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 20) {
@@ -87,7 +71,6 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       img.onload = () => {
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
-        // No dibujar nada si no hay rival (indicador de que no hay datos subidos)
         const rivalNameClean = cleanTeamName(data.rivalName);
         if (!rivalNameClean) {
           setImageLoaded(true);
@@ -97,85 +80,71 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // 1. FRANJA AMARILLA
-        const day = cleanText(data.day);
-        const date = cleanText(data.date);
-        const field = cleanText(data.field);
-        const matchday = formatMatchday(data.matchday);
+        // 1. FRANJA AMARILLA (TEXTO SOBRE FONDO EXISTENTE)
+        const day = cleanText(data.day).toUpperCase();
+        const date = cleanText(data.date).toUpperCase();
+        const field = cleanText(data.field).toUpperCase();
+        const matchday = cleanText(data.matchday).toUpperCase();
 
-        const yellowParts = [day, date, field, matchday].filter(p => p !== "");
-        if (yellowParts.length > 0) {
-          const yellowText = yellowParts.join("   ").toUpperCase();
+        const topLine = [day, date, field, matchday].filter(Boolean).join("   ");
+        if (topLine) {
           ctx.font = `bold 38px Arial`;
           ctx.fillStyle = '#000000';
-          ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
+          ctx.fillText(topLine, TEXT_POSITIONS.yellowBar.x, TEXT_POSITIONS.yellowBar.y);
         }
 
-        // 2. RECUADRO BLANCO (CATEGORÍA)
-        const category = cleanCategory(data.category);
+        // 2. RECUADRO BLANCO (TEXTO CATEGORÍA)
+        const category = cleanText(data.category).toUpperCase();
         if (category) {
-          ctx.fillStyle = '#e8e6e1'; // Color hueso/blanco sucio de la imagen
-          ctx.fillRect(POSITIONS.whiteBox.x, POSITIONS.whiteBox.y, POSITIONS.whiteBox.w, POSITIONS.whiteBox.h);
-          
+          ctx.font = `bold 54px Arial`;
           ctx.fillStyle = '#000000';
-          const lines = category.split('\n');
-          const lineHeight = 60;
-          lines.forEach((line, idx) => {
-            const y = POSITIONS.whiteBox.y + (POSITIONS.whiteBox.h / 2) - ((lines.length - 1) * lineHeight / 2) + (idx * lineHeight);
-            ctx.font = `bold 54px Arial`;
-            ctx.fillText(line, POSITIONS.whiteBox.x + POSITIONS.whiteBox.w / 2, y);
-          });
+          // Dibujar en dos líneas si es necesario o ajustar tamaño
+          const size = fitText(ctx, category, 320, 54, 30);
+          ctx.font = `bold ${size}px Arial`;
+          ctx.fillText(category, TEXT_POSITIONS.category.x, TEXT_POSITIONS.category.y);
         }
 
-        // 3. LOGOS Y NOMBRES (Inversión si es Away)
+        // 3. CAJA AZUL (TEXTO HORA)
+        const time = cleanText(data.time).toUpperCase();
+        if (time) {
+          ctx.font = `bold 42px Arial`;
+          ctx.fillStyle = '#ffffff';
+          const timeText = time.includes("H") ? time : `${time} H`;
+          ctx.fillText(timeText, TEXT_POSITIONS.hour.x, TEXT_POSITIONS.hour.y);
+        }
+
+        // 4. LOGOS Y NOMBRES (Inversión si es Away)
         const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
         const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
         const localName = cleanTeamName(data.isAway ? data.rivalName : 'S.D. RAVELO');
         const awayName = cleanTeamName(data.isAway ? 'S.D. RAVELO' : data.rivalName);
 
-        // Logos
+        // Renderizado de Logos
         const renderLogo = (src: string | null, x: number, y: number) => {
           if (!src) return;
           const logoImg = new Image();
           logoImg.crossOrigin = "anonymous";
           logoImg.src = src;
           logoImg.onload = () => {
-            const size = 300;
+            const size = 280;
             ctx.drawImage(logoImg, x - size/2, y - size/2, size, size);
           };
         };
 
-        renderLogo(localLogo, POSITIONS.localLogo.x, POSITIONS.localLogo.y);
-        renderLogo(awayLogo, POSITIONS.visitorLogo.x, POSITIONS.visitorLogo.y);
+        renderLogo(localLogo, TEXT_POSITIONS.leftLogo.x, TEXT_POSITIONS.leftLogo.y);
+        renderLogo(awayLogo, TEXT_POSITIONS.rightLogo.x, TEXT_POSITIONS.rightLogo.y);
 
-        // Nombres
+        // Renderizado de Nombres (Sin fondo, solo texto sobre césped)
         ctx.fillStyle = '#000000';
         if (localName) {
-          const size = fitText(ctx, localName, 400, 48, 24);
+          const size = fitText(ctx, localName, 450, 48, 24);
           ctx.font = `bold ${size}px Arial`;
-          ctx.fillText(localName, POSITIONS.localName.x, POSITIONS.localName.y);
+          ctx.fillText(localName, TEXT_POSITIONS.leftTeam.x, TEXT_POSITIONS.leftTeam.y);
         }
         if (awayName) {
-          const size = fitText(ctx, awayName, 400, 48, 24);
+          const size = fitText(ctx, awayName, 450, 48, 24);
           ctx.font = `bold ${size}px Arial`;
-          ctx.fillText(awayName, POSITIONS.visitorName.x, POSITIONS.visitorName.y);
-        }
-
-        // VS
-        ctx.font = `bold 80px Arial`;
-        ctx.fillStyle = '#0d2a4a';
-        ctx.fillText('VS', POSITIONS.vs.x, POSITIONS.vs.y);
-
-        // 4. HORA CON CAJA AZUL
-        const time = cleanText(data.time);
-        if (time) {
-          ctx.fillStyle = '#0d2a4a';
-          ctx.fillRect(POSITIONS.timeBox.x, POSITIONS.timeBox.y, POSITIONS.timeBox.w, POSITIONS.timeBox.h);
-          
-          ctx.font = `bold 42px Arial`;
-          ctx.fillStyle = '#ffffff';
-          const timeText = time.includes("H") ? time.toUpperCase() : `${time} H`;
-          ctx.fillText(timeText, POSITIONS.timeBox.x + POSITIONS.timeBox.w / 2, POSITIONS.timeBox.y + POSITIONS.timeBox.h / 2);
+          ctx.fillText(awayName, TEXT_POSITIONS.rightTeam.x, TEXT_POSITIONS.rightTeam.y);
         }
 
         setImageLoaded(true);
