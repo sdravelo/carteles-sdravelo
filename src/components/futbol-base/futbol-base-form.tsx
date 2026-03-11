@@ -55,18 +55,15 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
       if (result.success && result.data) {
         const aiMatches = result.data;
         
-        // Emparejamiento por IA a los 6 fijos
+        // Emparejamiento por IA a los 6 equipos fijos
         const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
-          // Buscar en los resultados de IA si hay algo que se parezca a este equipo fijo
-          const match = aiMatches.find(m => 
-            m.category.toUpperCase().includes(fixedTeam.split(' ')[0]) || // Match por primera palabra
-            fixedTeam.toUpperCase().includes(m.category.toUpperCase())
-          );
+          // Buscar en los resultados de IA si hay algo que coincida exactamente con el teamName asignado por la IA
+          const match = aiMatches.find(m => m.teamName === fixedTeam);
 
           if (match && !match.rest) {
             return {
               teamName: fixedTeam,
-              rival: match.awayTeam || '',
+              rival: match.rival || '',
               day: match.day || '',
               date: match.date || '',
               time: match.time || '',
@@ -75,6 +72,7 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
             };
           }
 
+          // Si no se encuentra el equipo o la IA marcó descanso
           return {
             teamName: fixedTeam,
             rival: '',
@@ -88,8 +86,8 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
 
         form.setValue('matches', updatedMatches);
         toast({
-          title: 'Datos Extraídos',
-          description: 'Se han emparejado los partidos detectados con los equipos fijos.',
+          title: 'Datos Procesados',
+          description: 'Se han filtrado las categorías base y emparejado los partidos correctamente.',
         });
       } else {
         toast({
@@ -119,12 +117,12 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
       <section className="space-y-4">
         <h2 className="text-xl font-bold font-headline flex items-center gap-2">
           <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
-          Analizar partidos (IA)
+          Analizar captura federación
         </h2>
         <Card>
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="base-image" className="text-sm font-medium">Sube captura de los partidos</Label>
+              <Label htmlFor="base-image" className="text-sm font-medium">Captura de pantalla de la web</Label>
               <Input id="base-image" type="file" accept="image/*" onChange={handleImageFileChange} className="cursor-pointer" />
             </div>
             <Button 
@@ -134,7 +132,7 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
               className="w-full bg-accent hover:bg-accent/90"
             >
               {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
-              {isProcessingImage ? 'Analizando...' : 'Emparejar automáticamente'}
+              {isProcessingImage ? 'Filtrando categorías...' : 'Extraer y Emparejar'}
             </Button>
           </CardContent>
         </Card>
@@ -186,7 +184,7 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="text-xs uppercase">Rival</FormLabel>
-                              <FormControl><Input {...field} placeholder="C. SOBRADILLO B" /></FormControl>
+                              <FormControl><Input {...field} placeholder="Nombre del rival" /></FormControl>
                             </FormItem>
                           )}
                         />
