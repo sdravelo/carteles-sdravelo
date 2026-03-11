@@ -11,15 +11,17 @@ interface SeniorPreviewProps {
 }
 
 const TEMPLATE_WIDTH = 1080;
-const TEMPLATE_HEIGHT = 1080;
+const TEMPLATE_HEIGHT = 1350; // Ajustado a proporción similar a la imagen
 
 const POSITIONS = {
-  yellowBar: 185,
-  whiteBox: 285,
-  teamsY: 650,
-  vsY: 650,
-  timeY: 820,
-  logosY: 500,
+  yellowBar: 245,
+  whiteBox: { x: 670, y: 285, w: 340, h: 220 },
+  localLogo: { x: 235, y: 400 },
+  localName: { x: 235, y: 570 },
+  timeBox: { x: 135, y: 645, w: 265, h: 105 },
+  vs: { x: 540, y: 645 },
+  visitorLogo: { x: 815, y: 605 },
+  visitorName: { x: 815, y: 775 },
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -40,11 +42,11 @@ function cleanTeamName(name: string): string {
 function cleanCategory(cat: string): string {
   let clean = cleanText(cat).toUpperCase();
   if (!clean) return "";
-  if (clean.includes("PRIMERA JUVENIL")) return "JUVENIL PRIMERA";
-  if (clean.includes("SEGUNDA REGIONAL")) return "REGIONAL SEGUNDA";
+  if (clean.includes("PRIMERA JUVENIL")) return "JUVENIL\nPRIMERA";
+  if (clean.includes("SEGUNDA REGIONAL")) return "REGIONAL\nSEGUNDA";
   clean = clean.replace(/^LIGA\s+/, "");
   clean = clean.replace(/,?\s*GRUPO\s+\d+.*$/, "");
-  return clean.trim();
+  return clean.trim().replace(/\s+/, "\n");
 }
 
 function formatMatchday(val: string): string {
@@ -85,85 +87,95 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       img.onload = () => {
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
+        // No dibujar nada si no hay rival (indicador de que no hay datos subidos)
+        const rivalNameClean = cleanTeamName(data.rivalName);
+        if (!rivalNameClean) {
+          setImageLoaded(true);
+          return;
+        }
+
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // 1. FRANJA AMARILLA (Solo si hay datos)
+        // 1. FRANJA AMARILLA
         const day = cleanText(data.day);
         const date = cleanText(data.date);
         const field = cleanText(data.field);
         const matchday = formatMatchday(data.matchday);
 
         const yellowParts = [day, date, field, matchday].filter(p => p !== "");
-
         if (yellowParts.length > 0) {
           const yellowText = yellowParts.join("   ").toUpperCase();
-          ctx.font = `bold 32px Arial`;
+          ctx.font = `bold 38px Arial`;
           ctx.fillStyle = '#000000';
           ctx.fillText(yellowText, TEMPLATE_WIDTH / 2, POSITIONS.yellowBar);
         }
 
-        // 2. RECUADRO BLANCO (Solo si hay datos)
+        // 2. RECUADRO BLANCO (CATEGORÍA)
         const category = cleanCategory(data.category);
         if (category) {
-          ctx.font = `bold 36px Arial`;
-          ctx.fillStyle = '#0d2a4a';
-          ctx.fillText(category, TEMPLATE_WIDTH / 2, POSITIONS.whiteBox);
+          ctx.fillStyle = '#e8e6e1'; // Color hueso/blanco sucio de la imagen
+          ctx.fillRect(POSITIONS.whiteBox.x, POSITIONS.whiteBox.y, POSITIONS.whiteBox.w, POSITIONS.whiteBox.h);
+          
+          ctx.fillStyle = '#000000';
+          const lines = category.split('\n');
+          const lineHeight = 60;
+          lines.forEach((line, idx) => {
+            const y = POSITIONS.whiteBox.y + (POSITIONS.whiteBox.h / 2) - ((lines.length - 1) * lineHeight / 2) + (idx * lineHeight);
+            ctx.font = `bold 54px Arial`;
+            ctx.fillText(line, POSITIONS.whiteBox.x + POSITIONS.whiteBox.w / 2, y);
+          });
         }
 
-        // 3. LOGOS Y NOMBRES
-        // Solo mostramos nombres y VS si el usuario ha introducido al menos el RIVAL
-        const rivalNameClean = cleanTeamName(data.rivalName);
-        
-        if (rivalNameClean) {
-          const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
-          const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
-          const localNameRaw = data.isAway ? data.rivalName : 'S.D. RAVELO';
-          const awayNameRaw = data.isAway ? 'S.D. RAVELO' : data.rivalName;
+        // 3. LOGOS Y NOMBRES (Inversión si es Away)
+        const localLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
+        const awayLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
+        const localName = cleanTeamName(data.isAway ? data.rivalName : 'S.D. RAVELO');
+        const awayName = cleanTeamName(data.isAway ? 'S.D. RAVELO' : data.rivalName);
 
-          const localName = cleanTeamName(localNameRaw);
-          const awayName = cleanTeamName(awayNameRaw);
-
-          // Dibujar Logos
-          const drawLogo = (src: string | null, x: number) => {
-            if (!src) return;
-            const logoImg = new Image();
-            logoImg.crossOrigin = "anonymous";
-            logoImg.src = src;
-            logoImg.onload = () => {
-              const size = 280;
-              ctx.drawImage(logoImg, x - size/2, POSITIONS.logosY - size/2, size, size);
-            };
+        // Logos
+        const renderLogo = (src: string | null, x: number, y: number) => {
+          if (!src) return;
+          const logoImg = new Image();
+          logoImg.crossOrigin = "anonymous";
+          logoImg.src = src;
+          logoImg.onload = () => {
+            const size = 300;
+            ctx.drawImage(logoImg, x - size/2, y - size/2, size, size);
           };
+        };
 
-          if (localLogo) drawLogo(localLogo, 280);
-          if (awayLogo) drawLogo(awayLogo, 800);
+        renderLogo(localLogo, POSITIONS.localLogo.x, POSITIONS.localLogo.y);
+        renderLogo(awayLogo, POSITIONS.visitorLogo.x, POSITIONS.visitorLogo.y);
 
-          // Dibujar Nombres
-          ctx.fillStyle = '#ffffff';
-          if (localName) {
-            const size = fitText(ctx, localName, 400, 48, 24);
-            ctx.font = `bold ${size}px Arial`;
-            ctx.fillText(localName, 280, POSITIONS.teamsY);
-          }
-          if (awayName) {
-            const size = fitText(ctx, awayName, 400, 48, 24);
-            ctx.font = `bold ${size}px Arial`;
-            ctx.fillText(awayName, 800, POSITIONS.teamsY);
-          }
-
-          // VS
-          ctx.font = `bold 80px Arial`;
-          ctx.fillText('VS', TEMPLATE_WIDTH / 2, POSITIONS.vsY);
+        // Nombres
+        ctx.fillStyle = '#000000';
+        if (localName) {
+          const size = fitText(ctx, localName, 400, 48, 24);
+          ctx.font = `bold ${size}px Arial`;
+          ctx.fillText(localName, POSITIONS.localName.x, POSITIONS.localName.y);
+        }
+        if (awayName) {
+          const size = fitText(ctx, awayName, 400, 48, 24);
+          ctx.font = `bold ${size}px Arial`;
+          ctx.fillText(awayName, POSITIONS.visitorName.x, POSITIONS.visitorName.y);
         }
 
-        // 4. HORA
+        // VS
+        ctx.font = `bold 80px Arial`;
+        ctx.fillStyle = '#0d2a4a';
+        ctx.fillText('VS', POSITIONS.vs.x, POSITIONS.vs.y);
+
+        // 4. HORA CON CAJA AZUL
         const time = cleanText(data.time);
         if (time) {
-          ctx.font = `bold 64px Arial`;
+          ctx.fillStyle = '#0d2a4a';
+          ctx.fillRect(POSITIONS.timeBox.x, POSITIONS.timeBox.y, POSITIONS.timeBox.w, POSITIONS.timeBox.h);
+          
+          ctx.font = `bold 42px Arial`;
           ctx.fillStyle = '#ffffff';
           const timeText = time.includes("H") ? time.toUpperCase() : `${time} H`;
-          ctx.fillText(timeText, TEMPLATE_WIDTH / 2, POSITIONS.timeY);
+          ctx.fillText(timeText, POSITIONS.timeBox.x + POSITIONS.timeBox.w / 2, POSITIONS.timeBox.y + POSITIONS.timeBox.h / 2);
         }
 
         setImageLoaded(true);
@@ -192,7 +204,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
 
   return (
     <div className="flex flex-col items-center gap-6 w-full">
-      <div className="relative border-4 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[400px] aspect-square">
+      <div className="relative border-4 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[400px] aspect-[1080/1350]">
         {backgroundImage ? (
           <canvas ref={canvasRef} width={TEMPLATE_WIDTH} height={TEMPLATE_HEIGHT} className="w-full h-full object-contain" />
         ) : (
