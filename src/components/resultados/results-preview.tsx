@@ -15,8 +15,8 @@ interface ResultsPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
-// FILAS (CENTRO VERTICAL DE LOS DATOS)
-const ROWS_Y = [314, 424, 534, 644, 754, 864, 974, 1084];
+// FILAS (CENTRO VERTICAL DE LOS DATOS) - Actualizado para subir el texto
+const ROWS_Y = [300, 410, 520, 630, 740, 850, 960, 1070];
 
 // COLUMNAS (CENTRO DE CADA ZONA)
 const COLS_X = {
