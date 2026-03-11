@@ -8,15 +8,23 @@ import { FutbolBaseForm } from './futbol-base-form';
 import { FutbolBasePreview } from './futbol-base-preview';
 import { Card } from '@/components/ui/card';
 
+export const EQUIPOS_BASE = [
+  'INFANTIL P. GIOBA',
+  'INFANTIL CUMANA',
+  'ALEVIN',
+  'BENJAMIN A',
+  'BENJAMIN B',
+  'PREBENJAMIN',
+];
+
 const matchSchema = z.object({
-  category: z.string().optional(),
-  homeTeam: z.string().optional(),
-  awayTeam: z.string().optional(),
+  teamName: z.string(), // Fijo según EQUIPOS_BASE
+  rival: z.string().optional(),
   day: z.string().optional(),
   date: z.string().optional(),
   time: z.string().optional(),
   field: z.string().optional(),
-  rest: z.boolean().default(false),
+  rest: z.boolean().default(true),
 });
 
 const futbolBaseSchema = z.object({
@@ -31,16 +39,15 @@ export function FutbolBaseEditor() {
   const form = useForm<FutbolBaseFormData>({
     resolver: zodResolver(futbolBaseSchema),
     defaultValues: {
-      matches: Array(6).fill({
-        category: '',
-        homeTeam: '',
-        awayTeam: '',
+      matches: EQUIPOS_BASE.map((team) => ({
+        teamName: team,
+        rival: '',
         day: '',
         date: '',
         time: '',
         field: '',
-        rest: false,
-      }),
+        rest: true,
+      })),
     },
   });
 
@@ -52,7 +59,7 @@ export function FutbolBaseEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Fútbol Base</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Sube la imagen con los partidos de la semana y el sistema generará el cartel automáticamente.
+            Estructura fija de 6 equipos. Sube la imagen de los partidos y el sistema los emparejará automáticamente.
           </p>
         </header>
         

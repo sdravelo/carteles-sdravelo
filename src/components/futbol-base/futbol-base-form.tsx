@@ -2,14 +2,14 @@
 
 import { useState } from 'react';
 import { useFormContext, useFieldArray } from 'react-hook-form';
-import { FutbolBaseFormData } from './futbol-base-editor';
+import { FutbolBaseFormData, EQUIPOS_BASE } from './futbol-base-editor';
 import { processFutbolBaseImage } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
+import { Card, CardContent } from '@/components/ui/card';
+import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Calendar, Clock, MapPin, Users, Ban } from 'lucide-react';
+import { Loader2, ImageIcon, BadgeCheck } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -53,33 +53,43 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
       const imageDataUri = reader.result as string;
       const result = await processFutbolBaseImage({ imageDataUri });
       if (result.success && result.data) {
-        const updatedMatches = Array(6).fill(null).map((_, i) => {
-          const aiMatch = result.data[i];
-          return aiMatch ? {
-            category: aiMatch.category || '',
-            homeTeam: aiMatch.homeTeam || '',
-            awayTeam: aiMatch.awayTeam || '',
-            day: aiMatch.day || '',
-            date: aiMatch.date || '',
-            time: aiMatch.time || '',
-            field: aiMatch.field || '',
-            rest: !!aiMatch.rest,
-          } : {
-            category: '',
-            homeTeam: '',
-            awayTeam: '',
+        const aiMatches = result.data;
+        
+        // Emparejamiento por IA a los 6 fijos
+        const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
+          // Buscar en los resultados de IA si hay algo que se parezca a este equipo fijo
+          const match = aiMatches.find(m => 
+            m.category.toUpperCase().includes(fixedTeam.split(' ')[0]) || // Match por primera palabra
+            fixedTeam.toUpperCase().includes(m.category.toUpperCase())
+          );
+
+          if (match && !match.rest) {
+            return {
+              teamName: fixedTeam,
+              rival: match.awayTeam || '',
+              day: match.day || '',
+              date: match.date || '',
+              time: match.time || '',
+              field: match.field || '',
+              rest: false,
+            };
+          }
+
+          return {
+            teamName: fixedTeam,
+            rival: '',
             day: '',
             date: '',
             time: '',
             field: '',
-            rest: false,
+            rest: true,
           };
         });
 
         form.setValue('matches', updatedMatches);
         toast({
           title: 'Datos Extraídos',
-          description: 'Se han rellenado las filas con los partidos detectados.',
+          description: 'Se han emparejado los partidos detectados con los equipos fijos.',
         });
       } else {
         toast({
@@ -102,7 +112,6 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
         <Card className="border-2 border-dashed">
           <CardContent className="pt-6">
             <ImageUpload onUpload={setBackgroundImage} />
-            <p className="text-xs text-muted-foreground mt-2 text-center">Formato recomendado: 1080x1350.</p>
           </CardContent>
         </Card>
       </section>
@@ -125,7 +134,7 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
               className="w-full bg-accent hover:bg-accent/90"
             >
               {isProcessingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
-              {isProcessingImage ? 'Analizando...' : 'Detección automática de datos'}
+              {isProcessingImage ? 'Analizando...' : 'Emparejar automáticamente'}
             </Button>
           </CardContent>
         </Card>
@@ -142,14 +151,20 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
               {fields.map((field, index) => (
                 <AccordionItem key={field.id} value={`match-${index}`} className="border-b last:border-0">
                   <AccordionTrigger className="text-sm font-bold hover:no-underline py-4">
-                    Fila {index + 1}: {form.watch(`matches.${index}.category`) || 'Vacío'}
+                    <div className="flex flex-col items-start text-left">
+                      <div className="flex items-center gap-2 text-primary">
+                        <BadgeCheck className="w-4 h-4" />
+                        <span className="uppercase tracking-tight text-xs font-bold">Bloque {index + 1}</span>
+                      </div>
+                      <span className="text-base">{EQUIPOS_BASE[index]}</span>
+                    </div>
                   </AccordionTrigger>
                   <AccordionContent className="space-y-4 pt-2 pb-4">
                     <FormField
                       control={form.control}
                       name={`matches.${index}.rest`}
                       render={({ field }) => (
-                        <FormItem className="flex items-center justify-between rounded-lg border p-3 shadow-sm">
+                        <FormItem className="flex items-center justify-between rounded-lg border p-3 shadow-sm bg-muted/30">
                           <div className="space-y-0.5">
                             <FormLabel className="text-base">¿Descansa?</FormLabel>
                           </div>
@@ -163,74 +178,65 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
                       )}
                     />
 
-                    <div className="grid grid-cols-1 gap-4">
-                      <FormField
-                        control={form.control}
-                        name={`matches.${index}.category`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="flex items-center gap-2 text-xs uppercase">Categoría</FormLabel>
-                            <FormControl><Input {...field} placeholder="INFANTIL CUMANA" /></FormControl>
-                          </FormItem>
-                        )}
-                      />
-                      
-                      {!form.watch(`matches.${index}.rest`) && (
+                    {!form.watch(`matches.${index}.rest`) ? (
+                      <div className="space-y-4">
                         <FormField
                           control={form.control}
-                          name={`matches.${index}.awayTeam`}
+                          name={`matches.${index}.rival`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel className="flex items-center gap-2 text-xs uppercase">Rival</FormLabel>
+                              <FormLabel className="text-xs uppercase">Rival</FormLabel>
                               <FormControl><Input {...field} placeholder="C. SOBRADILLO B" /></FormControl>
                             </FormItem>
                           )}
                         />
-                      )}
-                    </div>
-
-                    {!form.watch(`matches.${index}.rest`) && (
-                      <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                          control={form.control}
-                          name={`matches.${index}.day`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs uppercase">Día</FormLabel>
-                              <FormControl><Input {...field} placeholder="SABADO" /></FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`matches.${index}.date`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs uppercase">Fecha</FormLabel>
-                              <FormControl><Input {...field} placeholder="07/02" /></FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`matches.${index}.time`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs uppercase">Hora</FormLabel>
-                              <FormControl><Input {...field} placeholder="12:45" /></FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`matches.${index}.field`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs uppercase">Campo</FormLabel>
-                              <FormControl><Input {...field} placeholder="RAVELO" /></FormControl>
-                            </FormItem>
-                          )}
-                        />
+                        
+                        <div className="grid grid-cols-2 gap-4">
+                          <FormField
+                            control={form.control}
+                            name={`matches.${index}.day`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs uppercase">Día</FormLabel>
+                                <FormControl><Input {...field} placeholder="SABADO" /></FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name={`matches.${index}.date`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs uppercase">Fecha</FormLabel>
+                                <FormControl><Input {...field} placeholder="07/02" /></FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name={`matches.${index}.time`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs uppercase">Hora</FormLabel>
+                                <FormControl><Input {...field} placeholder="12:45" /></FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name={`matches.${index}.field`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs uppercase">Campo</FormLabel>
+                                <FormControl><Input {...field} placeholder="RAVELO" /></FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 bg-primary/5 rounded-md border border-primary/10 text-center">
+                        <p className="text-sm font-bold text-primary italic">Este equipo aparecerá como DESCANSA</p>
                       </div>
                     )}
                   </AccordionContent>

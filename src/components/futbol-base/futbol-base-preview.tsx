@@ -37,28 +37,31 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
         ctx.drawImage(img, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         
         data.matches.forEach((match, i) => {
-          if (!match || !match.category) return;
+          if (!match || !match.teamName) return;
           
           const y = MATCH_ROWS[i];
 
-          // LÍNEA 1: EQUIPOS / CATEGORÍA
+          // LÍNEA 1: EQUIPO (+ RIVAL si no descansa)
           ctx.font = 'bold 64px Arial';
           ctx.fillStyle = '#0d2a4a';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
 
-          let line1 = match.category;
-          if (!match.rest && match.awayTeam) {
-            line1 = `${match.category} & ${match.awayTeam}`;
+          let line1 = match.teamName;
+          if (!match.rest && match.rival) {
+            line1 = `${match.teamName} & ${match.rival}`;
           }
           
           ctx.fillText(line1.toUpperCase(), TEMPLATE_WIDTH / 2, y);
 
-          // LÍNEA 2: DATOS
+          // LÍNEA 2: DATOS O DESCANSA
           ctx.font = 'bold 42px Arial';
           ctx.fillStyle = '#ffffff';
           
-          let line2 = match.rest ? 'DESCANSA' : `${match.day} ${match.date} ${match.time} ${match.field}`;
+          let line2 = match.rest 
+            ? 'DESCANSA' 
+            : `${match.day || ''} ${match.date || ''} ${match.time || ''} ${match.field || ''}`.trim();
+          
           ctx.fillText(line2.toUpperCase(), TEMPLATE_WIDTH / 2, y + DATA_OFFSET);
         });
 
@@ -105,7 +108,7 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
-            <p className="text-sm text-muted-foreground">Sube un fondo para la vista previa</p>
+            <p className="text-sm text-muted-foreground">Sube el fondo de Fútbol Base</p>
           </div>
         )}
       </div>
