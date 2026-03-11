@@ -66,6 +66,16 @@ function cleanTeamName(name: any): string {
     .join(" ");
 }
 
+function cleanMatchday(text: any): string {
+  if (!text) return "";
+  let val = String(text).trim();
+  // Unificar J.X o JX a Jor.X
+  if (val.toUpperCase().startsWith("J.") && !val.toUpperCase().startsWith("JOR.")) {
+    return val.replace(/J\./i, "Jor.");
+  }
+  return val;
+}
+
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 14) {
   let size = startSize;
   while (size >= minSize) {
@@ -121,21 +131,21 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
           drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
           
-          // Jornada (Derecha)
-          drawText(ctx, match.jornada, HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
+          // Jornada (Derecha) - Limpiar formato
+          drawText(ctx, cleanMatchday(match.jornada), HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
 
           // RENDER DATOS (HUECO OSCURO)
           const dataY = ROWS_Y[i];
           
-          // Equipo Local
-          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 24);
+          // Equipo Local - Subir 5px
+          drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY - 5, MAX_WIDTHS.homeTeam, 24);
           
-          // Goles
-          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY, MAX_WIDTHS.homeGoals, 30);
-          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY, MAX_WIDTHS.awayGoals, 30);
+          // Goles - Subir 10px
+          drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY - 10, MAX_WIDTHS.homeGoals, 30);
+          drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY - 10, MAX_WIDTHS.awayGoals, 30);
           
-          // Equipo Visitante
-          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 24);
+          // Equipo Visitante - Subir 5px
+          drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY - 5, MAX_WIDTHS.awayTeam, 24);
         });
 
         setImageLoaded(true);
