@@ -29,8 +29,8 @@ const HEADER_X = {
 // COLUMNAS DATOS
 const COLS_X = {
   homeTeam: 165,
-  homeGoals: 505,
-  awayGoals: 585,
+  homeGoals: 495, // Ajustado de 505 a 495 para centrar a la izquierda
+  awayGoals: 575, // Ajustado de 585 a 575 para centrar a la izquierda
   awayTeam: 915,
 };
 
@@ -125,7 +125,6 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           if (!match) return;
 
           // RENDER CABECERA
-          // Bajamos el texto de la cabecera 4px para que no parezca que flota
           const headerY = HEADER_ROWS_Y[i] + 4;
           
           // Fecha + Hora (Izquierda)
@@ -138,15 +137,14 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
           // RENDER DATOS (HUECO OSCURO)
           const dataY = ROWS_Y[i];
           
-          // Equipo Local - Centrado real
+          // Equipo Local
           drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 24);
           
           // Goles - Bajados para centrado perfecto en los óvalos negros
-          // Ajustado a dataY + 2 para compensar visualmente la fuente bold
           drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY + 2, MAX_WIDTHS.homeGoals, 30);
           drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY + 2, MAX_WIDTHS.awayGoals, 30);
           
-          // Equipo Visitante - Centrado real
+          // Equipo Visitante
           drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 24);
         });
 
