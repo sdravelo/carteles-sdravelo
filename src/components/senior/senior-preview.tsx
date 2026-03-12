@@ -13,7 +13,7 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// SISTEMA DE ZONAS
+// SISTEMA DE ZONAS (Coordenadas para una plantilla 1080x1350)
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
@@ -52,6 +52,7 @@ function splitCategory(category: string): string[] {
   const cleaned = cleanText(category).toUpperCase();
   if (!cleaned) return [];
   
+  // Casos especiales comunes
   if (cleaned.includes("JUVENIL PRIMERA")) return ["JUVENIL", "PRIMERA"];
   if (cleaned.includes("REGIONAL SEGUNDA")) return ["REGIONAL", "SEGUNDA"];
   
@@ -137,25 +138,27 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
         }
 
-        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO AJUSTADO
+        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO MAXIMIZADO
         const catLines = splitCategory(data.category);
         if (catLines.length > 0) {
           const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
           const categoryFontFamily = "Arial Black, Impact, sans-serif";
           const categoryColor = "#1a1a1a";
-          const baseSize = 42;
+          const baseSize = 85; // Aumentado para ocupar más espacio
+          const sideMargin = 12; // Margen pequeño a los lados
 
-          // Bajamos las coordenadas Y para un mejor centrado visual
-          // Originalmente estaban en 450 y 510. Las movemos a 470 y 530 para bajarlas.
           if (catLines.length === 1) {
-            const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-            drawCenteredText(catLines[0], centerX, 500, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+            const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
+            // Centrado vertical absoluto en el medio del recuadro
+            drawCenteredText(catLines[0], centerX, 475, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
           } else {
-            const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-            const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
+            // Ajuste individual para cada línea para que ocupen lo máximo posible
+            const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
+            const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
             
-            drawCenteredText(catLines[0], centerX, 470, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-            drawCenteredText(catLines[1], centerX, 530, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+            // Posicionamiento de las dos líneas para que ocupen la altura del recuadro
+            drawCenteredText(catLines[0], centerX, 440, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[1], centerX, 510, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
           }
         }
 
@@ -223,7 +226,12 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
     <div className="flex flex-col items-center gap-6 w-full">
       <div className="relative border-4 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[400px] aspect-[1080/1350]">
         {backgroundImage ? (
-          <canvas ref={canvasRef} width={TEMPLATE_WIDTH} height={TEMPLATE_HEIGHT} className="w-full h-full object-contain" />
+          <canvas 
+            ref={canvasRef} 
+            width={TEMPLATE_WIDTH} 
+            height={TEMPLATE_HEIGHT} 
+            className="w-full h-full object-contain" 
+          />
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
@@ -232,7 +240,11 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         )}
       </div>
 
-      <Button onClick={handleExport} disabled={!backgroundImage || !imageLoaded || isExporting} className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg">
+      <Button 
+        onClick={handleExport} 
+        disabled={!backgroundImage || !imageLoaded || isExporting} 
+        className="w-full h-16 text-xl font-bold bg-accent hover:bg-accent/90 shadow-lg"
+      >
         {isExporting ? <Loader2 className="mr-2 animate-spin" /> : <Download className="mr-2" />}
         {isExporting ? 'EXPORTANDO...' : 'EXPORTAR CARTEL'}
       </Button>
