@@ -13,17 +13,23 @@ interface ProximaJornadaPreviewProps {
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
-// Ajuste fino de coordenadas según feedback visual
+// Coordenadas fijas exactas según especificaciones
 const COORDS = {
-  TOP: { x: 540, y: 345 },       // Subido de 360 a 345 para centrar en franja amarilla
-  TIME: { x: 310, y: 805 },      // Bajado de 790 a 805 para centrar en recuadro azul
-  LEFT_NAME: { x: 245, y: 640 },
-  RIGHT_NAME: { x: 835, y: 885 },
+  TOP: { x: 540, y: 345 },       // Franja amarilla
+  TIME: { x: 310, y: 805 },      // Recuadro azul (bajado para centrar)
+  LEFT: {
+    BADGE: { x: 245, y: 500, size: 170 },
+    NAME: { x: 245, y: 640 },
+  },
+  RIGHT: {
+    BADGE: { x: 835, y: 650, size: 170 },
+    NAME: { x: 835, y: 885 },
+  }
 };
 
 const FONTS = {
   TOP: '900 44px "Arial Black", Impact, sans-serif',
-  TIME: '900 52px "Arial Black", Impact, sans-serif', // Aumentado de 42px a 52px
+  TIME: '900 52px "Arial Black", Impact, sans-serif',
   NAME: '900 38px "Arial Black", Impact, sans-serif',
 };
 
@@ -38,6 +44,10 @@ function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text.trim().toUpperCase(), x, y);
+}
+
+function drawCenteredImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, size: number) {
+  ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
 }
 
 export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaPreviewProps) {
@@ -77,6 +87,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
           resolve(img);
         };
         img.onerror = () => {
+          // Fallback sin CORS
           const fallbackImg = new Image();
           fallbackImg.src = src;
           fallbackImg.onload = () => {
@@ -101,6 +112,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+      // 1. FRANJA AMARILLA
       const topParts = [];
       const day = (data.day || "").trim();
       const date = (data.date || "").trim();
@@ -120,14 +132,40 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
       }
 
-      if (hasValue(data.raveloName)) {
-         drawCenteredText(ctx, data.raveloName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
+      // 2. LÓGICA DE POSICIONES SEGÚN LOCAL / VISITANTE
+      const leftBadgeSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
+      const rightBadgeSrc = data.isAway ? data.raveloLogo : data.rivalLogo;
+
+      const leftName = data.isAway ? data.rivalName : data.raveloName;
+      const rightName = data.isAway ? data.raveloName : data.rivalName;
+
+      // Dibujar Escudo Izquierdo
+      if (leftBadgeSrc) {
+        try {
+          const img = await loadImage(leftBadgeSrc);
+          if (img) drawCenteredImage(ctx, img, COORDS.LEFT.BADGE.x, COORDS.LEFT.BADGE.y, COORDS.LEFT.BADGE.size);
+        } catch (e) {}
       }
 
-      if (hasValue(data.rivalName)) {
-         drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
+      // Nombre Izquierdo
+      if (hasValue(leftName)) {
+        drawCenteredText(ctx, leftName, COORDS.LEFT.NAME.x, COORDS.LEFT.NAME.y, FONTS.NAME, "#111111");
       }
 
+      // Dibujar Escudo Derecho
+      if (rightBadgeSrc) {
+        try {
+          const img = await loadImage(rightBadgeSrc);
+          if (img) drawCenteredImage(ctx, img, COORDS.RIGHT.BADGE.x, COORDS.RIGHT.BADGE.y, COORDS.RIGHT.BADGE.size);
+        } catch (e) {}
+      }
+
+      // Nombre Derecho
+      if (hasValue(rightName)) {
+        drawCenteredText(ctx, rightName, COORDS.RIGHT.NAME.x, COORDS.RIGHT.NAME.y, FONTS.NAME, "#111111");
+      }
+
+      // 3. HORA EN EL RECUADRO AZUL
       if (hasValue(data.time)) {
         drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
       }
