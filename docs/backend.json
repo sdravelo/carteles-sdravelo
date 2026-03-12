@@ -7,10 +7,12 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
+        "name": { "type": "string" },
         "url": { "type": "string" },
-        "type": { "type": "string", "enum": ["senior-juvenil", "senior-regional"] },
+        "category": { "type": "string", "enum": ["futbol-base", "resultados", "juvenil", "regional"] },
         "updatedAt": { "type": "string", "format": "date-time" }
-      }
+      },
+      "required": ["name", "url", "category"]
     }
   },
   "auth": {

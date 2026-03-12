@@ -1,11 +1,13 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Goal, Trophy } from 'lucide-react';
+import { Goal, Trophy, Image as ImageIcon, LayoutTemplate } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
   const posterTypes = [
-    { name: 'Fútbol Base', href: '/futbol-base', description: 'Crea pósters para ligas infantiles.', icon: Goal },
     { name: 'Cartel Resultados', href: '/resultados', description: 'Genera un cartel con los resultados de la jornada.', icon: Trophy, featured: true },
+    { name: 'Fútbol Base', href: '/futbol-base', description: 'Crea pósters para ligas infantiles.', icon: Goal },
+    { name: 'Galería de Carteles', href: '/carteles', description: 'Gestiona tus plantillas y fondos guardados.', icon: ImageIcon },
   ];
 
   return (
@@ -17,11 +19,11 @@ export default function Home() {
               PosterPro Fútbol
             </h1>
             <p className="mx-auto max-w-[700px] text-muted-foreground md:text-xl text-balance">
-              Crea pósters de partidos de fútbol profesionales en minutos. Elige tu tipo de liga, sube tus datos y obtén un diseño impresionante al instante.
+              Crea pósters de partidos de fútbol profesionales en minutos. Gestiona tus plantillas y genera diseños impresionantes al instante.
             </p>
           </div>
         </div>
-        <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 py-12 sm:grid-cols-2">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 py-12 sm:grid-cols-3">
           {posterTypes.map((type) => {
             const Icon = type.icon;
             return (
