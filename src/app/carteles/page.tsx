@@ -1,11 +1,12 @@
-
 'use client';
 
 import { TemplateGallery } from '@/components/carteles/template-gallery';
+import { BackButton } from '@/components/back-button';
 
 export default function CartelesPage() {
   return (
     <div className="min-h-screen bg-background">
+      <BackButton />
       <div className="container mx-auto py-10 px-4">
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Gestión de Carteles</h1>

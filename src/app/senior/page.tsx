@@ -1,9 +1,6 @@
-import { SeniorEditor } from "@/components/senior/senior-editor";
+import { redirect } from 'next/navigation';
 
 export default function SeniorPage() {
-    return (
-        <div className="min-h-screen bg-background">
-            <SeniorEditor />
-        </div>
-    );
+  // Redirigir a inicio ya que la pestaña ha sido eliminada por petición del usuario
+  redirect('/');
 }
