@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE PHILOSOPHY
+     * This ruleset enforces a strict User-Ownership model. Access to data is determined by the 
+     * authenticated user's ID matching the path of the document and internal ownership fields.
+     * 
+     * DATA STRUCTURE
+     * - Global Configuration: '/posterTypes' contains public definitions for football poster categories.
+     * - User Silos: All user-specific content (Match Data, Backgrounds, Sponsors, and Posters) 
+     *   is nested under '/users/{userId}/...'.
+     * 
+     * KEY SECURITY DECISIONS
+     * 1. Authorization Independence: Every user-owned document denormalizes the 'userId' field. 
+     *    This allows the rules to verify ownership instantly without performing additional 'get()' reads.
+     * 2. Path-Based Ownership: The primary security layer is the {userId} wildcard in the path.
+     * 3. Public Reference Data: Poster types are publicly readable to allow the UI to load 
+     *    available categories without authentication, but are strictly read-only.
+     * 4. Prototyping Flexibility: Logic enforces "who" can write, but does not restrict "what" 
+     *    is written (schema-agnostic), allowing for rapid iteration on field names and types.
+     */
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Checks if the request is made by an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Combines ownership check with document existence for destructive operations.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Global definitions for different poster categories (e.g., Regional, Juvenil).
+     * @path /posterTypes/{posterTypeId}
+     * @allow (get) any user (including anonymous) can view poster types.
+     * @deny (create) any client-side request attempting to modify global configuration.
+     * @principle Public Read with Restricted Writes.
+     */
+    match /posterTypes/{posterTypeId} {
+      allow get, list: if true;
+      allow create, update, delete: if false; // Admin-only: Managed via Admin SDK or Console.
+    }
+
+    /**
+     * @description Stores football match details provided or extracted by a user.
+     * @path /users/{userId}/matchData/{matchDataId}
+     * @allow (create) authenticated user creating data under their own UID path.
+     * @deny (list) user 'A' attempting to list match data belonging to user 'B'.
+     * @principle Ownership and Relational Integrity.
+     */
+    match /users/{userId}/matchData/{matchDataId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages metadata for background images uploaded by the user.
+     * @path /users/{userId}/backgroundImages/{backgroundImgId}
+     * @allow (get) owner retrieving their own background image record.
+     * @deny (update) changing the 'userId' field to transfer ownership to another user.
+     * @principle Path-based segregation and immutable ownership.
+     */
+    match /users/{userId}/backgroundImages/{backgroundImgId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores details and URLs for sponsor logos uploaded by users.
+     * @path /users/{userId}/sponsors/{sponsorId}
+     * @allow (list) owner viewing their library of sponsors.
+     * @deny (delete) unauthenticated users or non-owners.
+     * @principle Resource-specific ownership via subcollection nesting.
+     */
+    match /users/{userId}/sponsors/{sponsorId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Metadata for fully generated posters, linking background, match, and sponsors.
+     * @path /users/{userId}/generatedPosters/{generatedPosterId}
+     * @allow (update) owner updating the 'status' or 'title' of their generated poster.
+     * @deny (create) a user attempting to create a poster under a different user's ID.
+     * @principle QAP (Query as Policy) - path naturally filters results to the owner.
+     */
+    match /users/{userId}/generatedPosters/{generatedPosterId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
