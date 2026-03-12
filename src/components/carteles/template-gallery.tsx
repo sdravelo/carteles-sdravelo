@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useStorage, useCollection } from '@/firebase';
+import { useFirestore, useStorage, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -28,22 +28,19 @@ export function TemplateGallery() {
   const storage = useStorage();
   const { toast } = useToast();
   
-  // Estados de control
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
-  // Estados de formulario
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState('resultados');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  // Consulta de plantillas ESTABILIZADA con useMemo para evitar bucles infinitos
-  const templatesQuery = useMemo(() => {
+  const templatesQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(collection(db, 'templates'), orderBy('updatedAt', 'desc'));
   }, [db]);
 
-  const { data: templates, loading: loadingGallery, error: galleryError } = useCollection<Template>(templatesQuery);
+  const { data: templates, isLoading: loadingGallery, error: galleryError } = useCollection<Template>(templatesQuery);
 
   const handleAddTemplate = async () => {
     if (!selectedFile) {
@@ -59,40 +56,37 @@ export function TemplateGallery() {
     setErrorMessage(null);
     
     try {
-      // 1. Subir el archivo a Firebase Storage
+      console.log("Iniciando subida a Storage...");
       const fileExtension = selectedFile.name.split('.').pop() || 'jpg';
       const fileName = `templates/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExtension}`;
       const storageRef = ref(storage, fileName);
       
       const uploadResult = await uploadBytes(storageRef, selectedFile);
       const downloadUrl = await getDownloadURL(uploadResult.ref);
+      console.log("Archivo subido correctamente:", downloadUrl);
       
-      // 2. Guardar la referencia en Firestore
       const templatesRef = collection(db, 'templates');
-      const docData = {
+      await addDoc(templatesRef, {
         name: newName.trim(),
         url: downloadUrl,
         category: newCategory,
         updatedAt: serverTimestamp(),
-      };
-
-      await addDoc(templatesRef, docData);
+      });
 
       toast({ 
         title: "¡Guardado!", 
         description: "La plantilla se ha añadido correctamente a la galería." 
       });
 
-      // Resetear formulario
       setNewName('');
       setSelectedFile(null);
       
     } catch (error: any) {
-      console.error("Error al guardar:", error);
+      console.error("Error completo al guardar:", error);
       setErrorMessage(error.message || "Ocurrió un error al subir la imagen.");
       toast({ 
         title: "Error de subida", 
-        description: "No se pudo completar la operación.", 
+        description: "No se pudo completar la operación. Revisa la consola para más detalles.", 
         variant: "destructive" 
       });
     } finally {
@@ -120,12 +114,11 @@ export function TemplateGallery() {
 
   return (
     <div className="space-y-12">
-      {/* Formulario de subida */}
       <Card className="max-w-3xl mx-auto border-2 border-primary/10 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-primary">
             <Plus className="w-5 h-5" />
-            Añadir nueva plantilla al repositorio
+            Añadir nueva plantilla
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -134,7 +127,7 @@ export function TemplateGallery() {
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Error del sistema</AlertTitle>
               <AlertDescription>
-                {errorMessage || "Error al conectar con la galería de datos."}
+                {errorMessage || "Error al conectar con la base de datos de imágenes."}
               </AlertDescription>
             </Alert>
           )}
@@ -142,16 +135,16 @@ export function TemplateGallery() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs uppercase font-bold tracking-wider">Nombre descriptivo</Label>
+                <Label className="text-xs uppercase font-bold">Nombre</Label>
                 <Input 
-                  placeholder="Ej: Fondo Resultados Azul 2024" 
+                  placeholder="Ej: Fondo Resultados Azul" 
                   value={newName} 
                   onChange={(e) => setNewName(e.target.value)}
                   disabled={isUploading}
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs uppercase font-bold tracking-wider">Sección del club</Label>
+                <Label className="text-xs uppercase font-bold">Categoría</Label>
                 <Select value={newCategory} onValueChange={setNewCategory} disabled={isUploading}>
                   <SelectTrigger>
                     <SelectValue />
@@ -165,7 +158,7 @@ export function TemplateGallery() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs uppercase font-bold tracking-wider">Imagen de fondo</Label>
+              <Label className="text-xs uppercase font-bold">Imagen</Label>
               <ImageUpload 
                 onUpload={() => {}} 
                 onFileSelect={setSelectedFile}
@@ -174,12 +167,12 @@ export function TemplateGallery() {
           </div>
           
           <Button 
-            className="w-full h-14 text-lg font-black uppercase tracking-tighter" 
+            className="w-full h-12 text-lg font-bold uppercase" 
             onClick={handleAddTemplate}
             disabled={isUploading || !selectedFile || !newName}
           >
             {isUploading ? (
-              <><Loader2 className="mr-2 animate-spin h-5 w-5" /> GUARDANDO EN EL SERVIDOR...</>
+              <><Loader2 className="mr-2 animate-spin h-5 w-5" /> GUARDANDO...</>
             ) : (
               <><Upload className="mr-2 h-5 w-5" /> SUBIR A LA GALERÍA</>
             )}
@@ -187,61 +180,53 @@ export function TemplateGallery() {
         </CardContent>
       </Card>
 
-      {/* Galería */}
       <section className="space-y-8">
-        <div className="flex items-center justify-between border-b-2 border-primary/10 pb-4">
-          <h2 className="text-3xl font-black font-headline uppercase tracking-tighter text-primary">Tu Repositorio</h2>
-          <span className="bg-muted px-3 py-1 rounded-full text-xs font-bold text-muted-foreground uppercase">
-            {templates?.length || 0} Plantillas listas
-          </span>
+        <div className="flex items-center justify-between border-b-2 pb-4">
+          <h2 className="text-3xl font-black uppercase tracking-tighter text-primary">Tus Plantillas</h2>
         </div>
 
         {loadingGallery ? (
-          <div className="flex flex-col items-center justify-center py-24 gap-4">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
-            <p className="text-sm font-bold text-muted-foreground uppercase animate-pulse">Cargando galería...</p>
+          <div className="flex flex-col items-center justify-center py-20 gap-4">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <p className="text-xs font-bold uppercase text-muted-foreground">Cargando galería...</p>
           </div>
         ) : templates && templates.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {templates.map((template) => (
-              <Card key={template.id} className="overflow-hidden group hover:shadow-2xl transition-all duration-500 border-2 hover:border-primary/20">
-                <div className="aspect-[4/5] relative bg-neutral-900">
+              <Card key={template.id} className="overflow-hidden group hover:shadow-xl transition-all border-2">
+                <div className="aspect-[4/5] relative bg-neutral-100">
                   <Image 
                     src={template.url} 
                     alt={template.name} 
                     fill 
-                    className="object-cover transition-transform duration-700 group-hover:scale-110"
+                    className="object-cover"
                     unoptimized
                   />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-500" />
-                  
-                  <div className="absolute top-3 right-3">
+                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button 
                       variant="destructive" 
                       size="icon" 
-                      className="h-10 w-10 shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300"
+                      className="h-8 w-8"
                       onClick={() => handleDelete(template.id)}
                     >
-                      <Trash2 className="w-5 h-5" />
+                      <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
-                  
-                  <div className="absolute bottom-3 left-3">
-                    <span className="bg-accent text-accent-foreground text-[10px] font-black px-3 py-1 rounded-sm uppercase tracking-widest shadow-lg">
+                  <div className="absolute bottom-2 left-2">
+                    <span className="bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded uppercase">
                       {template.category}
                     </span>
                   </div>
                 </div>
-                <CardFooter className="p-5 bg-card border-t">
-                  <p className="font-black text-xs md:text-sm truncate uppercase tracking-tight w-full">{template.name}</p>
+                <CardFooter className="p-3 bg-card">
+                  <p className="font-bold text-xs truncate uppercase w-full">{template.name}</p>
                 </CardFooter>
               </Card>
             ))}
           </div>
         ) : (
-          <div className="text-center py-32 bg-muted/20 rounded-2xl border-4 border-dashed border-primary/10">
-            <ImageIcon className="w-20 h-20 text-primary/10 mx-auto mb-6" />
-            <p className="text-xl font-black text-muted-foreground/40 uppercase tracking-tighter italic">No hay plantillas guardadas todavía</p>
+          <div className="text-center py-20 bg-muted/10 rounded-xl border-4 border-dashed">
+            <p className="text-muted-foreground font-bold uppercase italic">No hay plantillas guardadas</p>
           </div>
         )}
       </section>
