@@ -14,7 +14,7 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// SISTEMA DE ZONAS AJUSTADO PARA MÁXIMA PRECISIÓN
+// SISTEMA DE ZONES SEGÚN REQUERIMIENTO DEL USUARIO
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
@@ -138,27 +138,27 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
       }
 
-      // 2. CATEGORÍA (RECUADRO BLANCO)
+      // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO AL RECUADRO
       const catLines = splitCategory(data.category);
       if (catLines.length > 0) {
-        const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
-        const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2;
+        const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2; // 810
+        const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2; // 470
         const categoryFontFamily = "Arial Black, Impact, sans-serif";
         const categoryColor = "#1a1a1a";
         const baseSize = 42;
 
-        // Bajamos un poco más el texto para que quede mejor centrado visualmente (yOffset aumentado de 15 a 25)
-        const yOffset = 25; 
-
+        // Bajamos el texto para que quede perfectamente equilibrado visualmente
+        // line1 y = 460 (un poco más abajo que 450)
+        // line2 y = 520 (un poco más abajo que 510)
         if (catLines.length === 1) {
           const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-          drawCenteredText(ctx, catLines[0], centerX, centerY + yOffset, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[0], centerX, centerY + 15, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
         } else {
           const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
           const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
           
-          drawCenteredText(ctx, catLines[0], centerX, centerY + yOffset - 30, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-          drawCenteredText(ctx, catLines[1], centerX, centerY + yOffset + 30, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[0], centerX, 460, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[1], centerX, 520, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
         }
       }
 

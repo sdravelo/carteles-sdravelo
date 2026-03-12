@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -9,6 +10,7 @@ import { SeniorPreview } from './senior-preview';
 import { Card } from '@/components/ui/card';
 import { useFirebase } from '@/firebase';
 import { ref, getDownloadURL } from 'firebase/storage';
+import { useToast } from '@/hooks/use-toast';
 
 const seniorSchema = z.object({
   seniorType: z.enum(['Juvenil', 'Regional']).default('Juvenil'),
@@ -31,6 +33,7 @@ export function SeniorEditor() {
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
   const { storage } = useFirebase();
+  const { toast } = useToast();
 
   const form = useForm<SeniorFormData>({
     resolver: zodResolver(seniorSchema),
@@ -63,9 +66,14 @@ export function SeniorEditor() {
         .then((url) => {
           setBackgroundImage(url);
         })
-        .catch(() => {
-          // Si no existe, no ponemos nada y el usuario verá el placeholder
+        .catch((error) => {
+          console.error("Error loading template:", error);
           setBackgroundImage(null);
+          toast({
+            title: "Plantilla no encontrada",
+            description: `No hay una plantilla guardada para ${seniorType}. Sube una nueva para empezar.`,
+            variant: "destructive",
+          });
         })
         .finally(() => {
           setIsLoadingTemplate(false);
@@ -73,7 +81,7 @@ export function SeniorEditor() {
     } else if (templateSource === 'new') {
       setBackgroundImage(null);
     }
-  }, [seniorType, templateSource, storage]);
+  }, [seniorType, templateSource, storage, toast]);
 
   const formData = form.watch();
 
@@ -83,7 +91,7 @@ export function SeniorEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Senior</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Unifica Regional y Juvenil. Gestiona tus plantillas guardadas o sube nuevas para tus partidos.
+            Gestiona tus plantillas guardadas o sube nuevas para tus partidos de Regional y Juvenil.
           </p>
         </header>
         
