@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Trash2 } from 'lucide-react';
+import { Loader2, ImageIcon } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';

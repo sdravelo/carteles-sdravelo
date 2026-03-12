@@ -49,17 +49,23 @@ function cleanTeamName(name: string): string {
 }
 
 function splitCategory(category: string) {
-  const cleaned = category.trim().toUpperCase();
+  const cleaned = (category || "").trim().toUpperCase();
   if (cleaned === "JUVENIL PRIMERA") return ["JUVENIL", "PRIMERA"];
   if (cleaned === "REGIONAL SEGUNDA") return ["REGIONAL", "SEGUNDA"];
-  if (!cleaned) return [];
-  
-  const words = cleaned.split(" ");
-  if (words.length > 1) return [words[0], words.slice(1).join(" ")];
-  return [cleaned];
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return [parts[0], parts.slice(1).join(" ")];
+  }
+  return [cleaned, ""];
 }
 
-function fitCategoryFont(ctx: CanvasRenderingContext2D, lines: string[], maxWidth: number, startSize = 60, minSize = 34) {
+function fitCategoryFont(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  maxWidth: number,
+  startSize = 64,
+  minSize = 34
+) {
   let size = startSize;
   while (size >= minSize) {
     ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
@@ -68,6 +74,42 @@ function fitCategoryFont(ctx: CanvasRenderingContext2D, lines: string[], maxWidt
     size--;
   }
   return minSize;
+}
+
+function drawCategory(
+  ctx: CanvasRenderingContext2D,
+  category: string
+) {
+  if (!category || !category.trim()) return;
+
+  const INNER_MARGIN = 10;
+  const innerX = CATEGORY_BOX.x + INNER_MARGIN;
+  const innerY = CATEGORY_BOX.y + INNER_MARGIN;
+  const innerW = CATEGORY_BOX.width - INNER_MARGIN * 2;
+  const innerH = CATEGORY_BOX.height - INNER_MARGIN * 2;
+
+  const lines = splitCategory(category);
+  const fontSize = fitCategoryFont(ctx, lines, innerW, 64, 34);
+
+  console.log("Categoria renderizada:", category);
+  console.log("Font size categoria:", fontSize);
+
+  ctx.fillStyle = "#111111";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
+
+  const centerX = innerX + innerW / 2;
+  const centerY = innerY + innerH / 2;
+
+  const lineGap = Math.max(44, fontSize * 0.95);
+
+  if (lines[1]) {
+    ctx.fillText(lines[0], centerX, centerY - lineGap / 2);
+    ctx.fillText(lines[1], centerX, centerY + lineGap / 2);
+  } else {
+    ctx.fillText(lines[0], centerX, centerY);
+  }
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "Arial Black, Impact, sans-serif") {
@@ -145,34 +187,8 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
         }
 
-        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO MAXIMIZADO
-        const categoryText = cleanText(data.category);
-        if (categoryText) {
-          const lines = splitCategory(categoryText);
-          const INNER_MARGIN = 12;
-          const innerX = CATEGORY_BOX.x + INNER_MARGIN;
-          const innerY = CATEGORY_BOX.y + INNER_MARGIN;
-          const innerW = CATEGORY_BOX.width - INNER_MARGIN * 2;
-          const innerH = CATEGORY_BOX.height - INNER_MARGIN * 2;
-
-          const fontSize = fitCategoryFont(ctx, lines, innerW, 60, 34);
-          
-          ctx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
-          ctx.fillStyle = "#111111";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-
-          const centerX = innerX + innerW / 2;
-          const centerY = innerY + innerH / 2;
-          const lineGap = Math.max(42, fontSize * 0.95);
-
-          if (lines.length === 1) {
-            ctx.fillText(lines[0], centerX, centerY);
-          } else {
-            ctx.fillText(lines[0], centerX, centerY - lineGap / 2);
-            ctx.fillText(lines[1], centerX, centerY + lineGap / 2);
-          }
-        }
+        // 2. CATEGORÍA (RECUADRO BLANCO) - Renderizado corregido
+        drawCategory(ctx, data.category);
 
         // 3. HORA
         const time = cleanText(data.time);
