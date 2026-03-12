@@ -147,17 +147,18 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2;
         const categoryFontFamily = "'Arial Black', Impact, sans-serif";
         const categoryColor = "#1a1a1a";
-        const baseSize = 42;
+        const baseSize = 60; // Tamaño aumentado según petición previa
 
         if (catLines.length === 1) {
           const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-          drawCenteredText(ctx, catLines[0], centerX, centerY, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[0], centerX, centerY + 10, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
         } else {
           const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
           const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
           
-          drawCenteredText(ctx, catLines[0], centerX, centerY - 20, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-          drawCenteredText(ctx, catLines[1], centerX, centerY + 25, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+          // Bajamos un poco los textos para que queden más centrados visualmente en el recuadro blanco
+          drawCenteredText(ctx, catLines[0], centerX, centerY - 5, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[1], centerX, centerY + 45, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
         }
       }
 
