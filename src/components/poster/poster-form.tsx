@@ -1,184 +1,233 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { PosterFormData, PosterType } from './poster-editor';
-import { processPdf } from '@/app/actions';
+import { processSeniorImage } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Card, CardContent } from '@/components/ui/card';
+import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, UploadCloud } from 'lucide-react';
+import { Loader2, ImageIcon, Library, Upload } from 'lucide-react';
 import ImageUpload from './image-upload';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useStorage } from '@/firebase';
+import { ref, listAll, getDownloadURL } from 'firebase/storage';
+import Image from 'next/image';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface PosterFormProps {
   posterType: PosterType;
   setBackgroundImage: (url: string | null) => void;
-  setSponsors: (urls: string[]) => void;
 }
 
-export function PosterForm({ posterType, setBackgroundImage, setSponsors }: PosterFormProps) {
+export function PosterForm({ posterType, setBackgroundImage }: PosterFormProps) {
   const form = useFormContext<PosterFormData>();
   const { toast } = useToast();
-  const [isProcessingPdf, setIsProcessingPdf] = useState(false);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const storage = useStorage();
+  
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [galleryImages, setGalleryImages] = useState<{name: string, url: string}[]>([]);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
 
-  const handlePdfFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setPdfFile(file);
+  const loadGallery = useCallback(async () => {
+    if (!storage) return;
+    setIsLoadingGallery(true);
+    try {
+      const rootRef = ref(storage, "");
+      const result = await listAll(rootRef);
+      const images = await Promise.all(
+        result.items.map(async (item) => ({
+          name: item.name,
+          url: await getDownloadURL(item)
+        }))
+      );
+      setGalleryImages(images);
+    } catch (error) {
+      console.error("Error loading gallery for form:", error);
+    } finally {
+      setIsLoadingGallery(false);
     }
-  };
+  }, [storage]);
 
-  const handlePdfUpload = async () => {
-    if (!pdfFile) {
-      toast({
-        title: 'No se ha seleccionado un PDF',
-        description: 'Por favor, elige un archivo PDF para subir.',
-        variant: 'destructive',
-      });
+  useEffect(() => {
+    loadGallery();
+  }, [loadGallery]);
+
+  const handleAIProcess = async () => {
+    if (!imageFile) {
+      toast({ title: 'Selecciona una imagen', description: 'Sube una captura para analizar.', variant: 'destructive' });
       return;
     }
 
-    setIsProcessingPdf(true);
+    setIsProcessing(true);
     const reader = new FileReader();
-    reader.readAsDataURL(pdfFile);
+    reader.readAsDataURL(imageFile);
     reader.onload = async () => {
-      const pdfDataUri = reader.result as string;
-      const result = await processPdf({ pdfDataUri, posterType });
+      const imageDataUri = reader.result as string;
+      const result = await processSeniorImage({ imageDataUri });
       if (result.success && result.data) {
-        // Assuming the AI returns data matching form fields
-        form.reset(result.data);
-        toast({
-          title: 'PDF Procesado Correctamente',
-          description: 'Los datos del partido han sido extraídos y rellenados en el formulario.',
-        });
+        const d = result.data;
+        form.setValue('category', d.category.toUpperCase());
+        form.setValue('rivalName', d.rival.toUpperCase());
+        form.setValue('isAway', d.isAway);
+        form.setValue('day', d.day.toUpperCase());
+        form.setValue('date', d.date);
+        form.setValue('time', d.time);
+        form.setValue('field', d.field.toUpperCase());
+        form.setValue('matchday', d.matchday.toUpperCase());
+        toast({ title: 'Datos Extraídos', description: 'Revisa los campos rellenados.' });
       } else {
-        toast({
-          title: 'Falló el Procesamiento del PDF',
-          description: result.error,
-          variant: 'destructive',
-        });
+        toast({ title: 'Error', description: result.error, variant: 'destructive' });
       }
-      setIsProcessingPdf(false);
-    };
-    reader.onerror = () => {
-      toast({
-        title: 'Error al Leer el Archivo',
-        description: 'No se pudo leer el archivo seleccionado.',
-        variant: 'destructive',
-      });
-      setIsProcessingPdf(false);
+      setIsProcessing(false);
     };
   };
 
   return (
-    <Form {...form}>
-      <form className="space-y-6">
-        <Tabs defaultValue="manual">
+    <div className="space-y-8">
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold font-headline flex items-center gap-2">
+          <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
+          Fondo del cartel
+        </h2>
+        <Tabs defaultValue="upload" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="manual">Manual</TabsTrigger>
-            <TabsTrigger value="pdf">Desde PDF</TabsTrigger>
+            <TabsTrigger value="upload" className="flex gap-2"><Upload className="w-4 h-4" /> Subir</TabsTrigger>
+            <TabsTrigger value="gallery" className="flex gap-2"><Library className="w-4 h-4" /> Galería</TabsTrigger>
           </TabsList>
-          <TabsContent value="manual" className="mt-4">
+          <TabsContent value="upload" className="pt-4">
             <Card>
-              <CardHeader>
-                <CardTitle>Detalles del Partido</CardTitle>
-                <CardDescription>Introduce la información para el póster manually.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <FormField name="jornada" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Jornada / Nombre del Evento</FormLabel>
-                    <FormControl><Input placeholder="Ej., Jornada 24" {...field} /></FormControl>
-                  </FormItem>
-                )} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField name="teamAName" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Equipo Local</FormLabel>
-                      <FormControl><Input placeholder="Nombre del Equipo Local" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField name="teamBName" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Equipo Visitante</FormLabel>
-                      <FormControl><Input placeholder="Nombre del Equipo Visitante" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField name="matchDate" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Fecha</FormLabel>
-                      <FormControl><Input type="date" {...field} /></FormControl>
-                    </FormItem>
-                  )} />
-                  <FormField name="matchTime" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Hora</FormLabel>
-                      <FormControl><Input type="time" {...field} /></FormControl>
-                    </FormItem>
-                  )} />
-                </div>
-                <FormField name="stadium" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Estadio / Ubicación</FormLabel>
-                    <FormControl><Input placeholder="Nombre del Estadio" {...field} /></FormControl>
-                  </FormItem>
-                )} />
+              <CardContent className="pt-6">
+                <ImageUpload onUpload={(url) => setBackgroundImage(url as string)} />
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="pdf" className="mt-4">
+          <TabsContent value="gallery" className="pt-4">
             <Card>
-              <CardHeader>
-                <CardTitle>Subir PDF</CardTitle>
-                <CardDescription>Extrae automáticamente los datos del partido desde un archivo PDF.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Input type="file" accept=".pdf" onChange={handlePdfFileChange} />
-                <Button type="button" onClick={handlePdfUpload} disabled={isProcessingPdf || !pdfFile} className="w-full bg-accent hover:bg-accent/90">
-                  {isProcessingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
-                  {isProcessingPdf ? 'Procesando...' : 'Procesar PDF'}
+              <CardContent className="pt-6">
+                {isLoadingGallery ? (
+                  <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>
+                ) : galleryImages.length > 0 ? (
+                  <ScrollArea className="h-64 rounded-md border p-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      {galleryImages.map((img) => (
+                        <button
+                          key={img.url}
+                          type="button"
+                          onClick={() => {
+                            setBackgroundImage(img.url);
+                            toast({ title: "Fondo seleccionado", description: img.name });
+                          }}
+                          className="relative aspect-video rounded-md overflow-hidden border-2 border-transparent hover:border-primary transition-all"
+                        >
+                          <Image src={img.url} alt={img.name} fill className="object-cover" unoptimized />
+                        </button>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                ) : (
+                  <p className="text-center text-xs text-muted-foreground py-8">No hay imágenes en la galería.</p>
+                )}
+                <Button variant="outline" size="sm" className="w-full mt-4" onClick={loadGallery}>
+                  Actualizar Galería
                 </Button>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
+      </section>
 
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold font-headline flex items-center gap-2">
+          <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
+          Analizar Federación (IA)
+        </h2>
         <Card>
-          <CardHeader>
-            <CardTitle>Imágenes y Logos</CardTitle>
-            <CardDescription>Sube imágenes para el fondo del póster y los logos de equipos/patrocinadores.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label>Imagen de Fondo</Label>
-              <ImageUpload onUpload={setBackgroundImage} />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Logo del Equipo Local</Label>
-                <ImageUpload onUpload={(url) => form.setValue('teamALogo', url)} />
+          <CardContent className="pt-6 space-y-4">
+            <Label className="text-sm font-medium">Captura de pantalla de la federación</Label>
+            <Input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
+            <Button onClick={handleAIProcess} disabled={isProcessing || !imageFile} className="w-full bg-accent hover:bg-accent/90">
+              {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}
+              Extraer datos con IA
+            </Button>
+          </CardContent>
+        </Card>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold font-headline flex items-center gap-2">
+          <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
+          Detalles del partido
+        </h2>
+        <Card>
+          <CardContent className="pt-6 space-y-4">
+            <FormField
+              control={form.control}
+              name="isAway"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between rounded-lg border p-3 bg-muted/30">
+                  <div className="space-y-0.5">
+                    <FormLabel className="text-base font-bold">¿Ravelo visitante?</FormLabel>
+                    <p className="text-xs text-muted-foreground">Invierte posiciones automáticamente.</p>
+                  </div>
+                  <FormControl>
+                    <Switch checked={field.value} onCheckedChange={field.onChange} />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-2 gap-4">
+              <FormField control={form.control} name="category" render={({ field }) => (
+                <FormItem className="col-span-2">
+                  <FormLabel className="text-xs uppercase">Categoría</FormLabel>
+                  <FormControl><Input {...field} /></FormControl>
+                </FormItem>
+              )} />
+              
+              <FormField control={form.control} name="rivalName" render={({ field }) => (
+                <FormItem className="col-span-2">
+                  <FormLabel className="text-xs uppercase">Rival</FormLabel>
+                  <FormControl><Input {...field} /></FormControl>
+                </FormItem>
+              )} />
+
+              <div className="col-span-2 grid grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                   <Label className="text-xs uppercase">Logo Ravelo</Label>
+                   <ImageUpload onUpload={(url) => form.setValue('raveloLogo', url as string)} />
+                 </div>
+                 <div className="space-y-2">
+                   <Label className="text-xs uppercase">Logo Rival</Label>
+                   <ImageUpload onUpload={(url) => form.setValue('rivalLogo', url as string)} />
+                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>Logo del Equipo Visitante</Label>
-                <ImageUpload onUpload={(url) => form.setValue('teamBLogo', url)} />
-              </div>
-            </div>
-             <div className="space-y-2">
-              <Label>Logos de Patrocinadores</Label>
-              <ImageUpload onUpload={setSponsors} multiple />
+
+              <FormField control={form.control} name="day" render={({ field }) => (
+                <FormItem><FormLabel className="text-xs uppercase">Día</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+              )} />
+              <FormField control={form.control} name="date" render={({ field }) => (
+                <FormItem><FormLabel className="text-xs uppercase">Fecha</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+              )} />
+              <FormField control={form.control} name="time" render={({ field }) => (
+                <FormItem><FormLabel className="text-xs uppercase">Hora</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+              )} />
+              <FormField control={form.control} name="matchday" render={({ field }) => (
+                <FormItem><FormLabel className="text-xs uppercase">Jornada</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+              )} />
+              <FormField control={form.control} name="field" render={({ field }) => (
+                <FormItem className="col-span-2"><FormLabel className="text-xs uppercase">Campo</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+              )} />
             </div>
           </CardContent>
         </Card>
-      </form>
-    </Form>
+      </section>
+    </div>
   );
 }

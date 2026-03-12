@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Goal, Image as ImageIcon } from 'lucide-react';
+import { Goal, Image as ImageIcon, Trophy, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -11,9 +11,11 @@ export function AppHeader() {
 
   const navItems = [
     { name: 'Inicio', href: '/' },
-    { name: 'Fútbol Base', href: '/futbol-base' },
+    { name: 'Base', href: '/futbol-base' },
     { name: 'Resultados', href: '/resultados' },
-    { name: 'Carteles', href: '/carteles', icon: ImageIcon },
+    { name: 'Juvenil', href: '/juvenil' },
+    { name: 'Regional', href: '/regional' },
+    { name: 'Galería', href: '/carteles', icon: ImageIcon },
   ];
 
   return (
@@ -22,10 +24,10 @@ export function AppHeader() {
         <Link href="/" className="mr-6 flex items-center space-x-2">
           <Goal className="h-6 w-6 text-primary" />
           <span className="font-bold sm:inline-block font-headline text-lg">
-            PosterPro Fútbol
+            PosterPro Ravelo
           </span>
         </Link>
-        <nav className="flex items-center space-x-6 text-sm font-medium">
+        <nav className="flex items-center space-x-4 text-xs sm:text-sm font-medium">
           {navItems.map((item) => (
             <Link
               key={item.href}
@@ -35,7 +37,7 @@ export function AppHeader() {
                 pathname === item.href ? "text-primary" : "text-muted-foreground"
               )}
             >
-              {item.icon && <item.icon className="w-4 h-4" />}
+              {item.icon && <item.icon className="w-3 h-3 sm:w-4 sm:h-4" />}
               {item.name}
             </Link>
           ))}
