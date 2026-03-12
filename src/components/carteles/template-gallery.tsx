@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useFirestore, useStorage, useCollection } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -37,12 +37,15 @@ export function TemplateGallery() {
   const [newCategory, setNewCategory] = useState('resultados');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  // Consulta de plantillas
-  const templatesQuery = query(collection(db, 'templates'), orderBy('updatedAt', 'desc'));
-  const { data: templates, loading: loadingGallery } = useCollection<Template>(templatesQuery);
+  // Consulta de plantillas ESTABILIZADA con useMemo para evitar bucles infinitos
+  const templatesQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, 'templates'), orderBy('updatedAt', 'desc'));
+  }, [db]);
+
+  const { data: templates, loading: loadingGallery, error: galleryError } = useCollection<Template>(templatesQuery);
 
   const handleAddTemplate = async () => {
-    // Validaciones iniciales
     if (!selectedFile) {
       toast({ title: "Falta la imagen", description: "Selecciona una imagen de fondo.", variant: "destructive" });
       return;
@@ -56,20 +59,15 @@ export function TemplateGallery() {
     setErrorMessage(null);
     
     try {
-      console.log("Iniciando subida de plantilla:", newName);
-      
       // 1. Subir el archivo a Firebase Storage
-      const fileExtension = selectedFile.name.split('.').pop();
+      const fileExtension = selectedFile.name.split('.').pop() || 'jpg';
       const fileName = `templates/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExtension}`;
       const storageRef = ref(storage, fileName);
       
-      console.log("Subiendo archivo a Storage:", fileName);
       const uploadResult = await uploadBytes(storageRef, selectedFile);
       const downloadUrl = await getDownloadURL(uploadResult.ref);
       
-      console.log("Archivo subido con éxito. URL obtenida.");
-
-      // 2. Guardar la referencia en Firestore (No usamos await para optimismo)
+      // 2. Guardar la referencia en Firestore
       const templatesRef = collection(db, 'templates');
       const docData = {
         name: newName.trim(),
@@ -78,52 +76,39 @@ export function TemplateGallery() {
         updatedAt: serverTimestamp(),
       };
 
-      addDoc(templatesRef, docData)
-        .then(() => {
-          console.log("Referencia guardada en Firestore.");
-          toast({ 
-            title: "¡Guardado!", 
-            description: "La plantilla se ha añadido correctamente a la galería." 
-          });
-        })
-        .catch((err) => {
-          console.error("Error al guardar en Firestore:", err);
-          toast({ 
-            title: "Error de base de datos", 
-            description: "La imagen se subió pero no se pudo registrar en la base de datos.", 
-            variant: "destructive" 
-          });
-        });
+      await addDoc(templatesRef, docData);
 
-      // Resetear formulario inmediatamente (UI Fluida)
+      toast({ 
+        title: "¡Guardado!", 
+        description: "La plantilla se ha añadido correctamente a la galería." 
+      });
+
+      // Resetear formulario
       setNewName('');
       setSelectedFile(null);
       
     } catch (error: any) {
-      console.error("Error crítico en el proceso de guardado:", error);
-      setErrorMessage(error.message || "Ocurrió un error inesperado al subir la imagen.");
+      console.error("Error al guardar:", error);
+      setErrorMessage(error.message || "Ocurrió un error al subir la imagen.");
       toast({ 
         title: "Error de subida", 
-        description: "No se pudo completar la operación. Revisa tu conexión.", 
+        description: "No se pudo completar la operación.", 
         variant: "destructive" 
       });
     } finally {
-      // SIEMPRE liberamos el botón, pase lo que pase
       setIsUploading(false);
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (!confirm("¿Estás seguro de que quieres eliminar esta plantilla?")) return;
     
-    deleteDoc(doc(db, 'templates', id))
-      .then(() => {
-        toast({ title: "Plantilla eliminada" });
-      })
-      .catch((err) => {
-        console.error("Error al eliminar:", err);
-        toast({ title: "Error", description: "No tienes permisos para eliminar este archivo.", variant: "destructive" });
-      });
+    try {
+      await deleteDoc(doc(db, 'templates', id));
+      toast({ title: "Plantilla eliminada" });
+    } catch (err) {
+      toast({ title: "Error", description: "No se pudo eliminar el archivo.", variant: "destructive" });
+    }
   };
 
   const categories = [
@@ -144,11 +129,13 @@ export function TemplateGallery() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {errorMessage && (
+          {(errorMessage || galleryError) && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error de sistema</AlertTitle>
-              <AlertDescription>{errorMessage}</AlertDescription>
+              <AlertTitle>Error del sistema</AlertTitle>
+              <AlertDescription>
+                {errorMessage || "Error al conectar con la galería de datos."}
+              </AlertDescription>
             </Alert>
           )}
 
