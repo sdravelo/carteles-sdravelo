@@ -9,7 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon } from 'lucide-react';
+import { Loader2, ImageIcon, Trash2 } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -29,7 +29,7 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
     if (!imageFile) {
       toast({
         title: 'Selecciona una imagen',
-        description: 'Sube una captura de la federación.',
+        description: 'Sube una captura de la federación para analizar los datos.',
         variant: 'destructive',
       });
       return;
@@ -107,8 +107,11 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
           Subir plantilla de fondo
         </h2>
         <Card>
-          <CardContent className="pt-6">
-            <ImageUpload onUpload={(url) => setBackgroundImage(url as string)} />
+          <CardContent className="pt-6 space-y-4">
+            <div className="space-y-2">
+               <ImageUpload onUpload={(url) => setBackgroundImage(url as string)} />
+               <p className="text-xs text-muted-foreground italic">Sube la plantilla correspondiente al tipo de cartel seleccionado.</p>
+            </div>
           </CardContent>
         </Card>
       </section>

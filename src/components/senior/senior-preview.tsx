@@ -13,6 +13,14 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
+// RECUADRO BLANCO DE CATEGORÍA
+const CATEGORY_BOX = {
+  x: 690,
+  y: 395,
+  width: 240,
+  height: 170,
+};
+
 // SISTEMA DE ZONAS (Coordenadas para una plantilla 1080x1350)
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
@@ -21,14 +29,6 @@ const ZONES = {
   TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
-};
-
-// RECUADRO BLANCO DE CATEGORÍA
-const CATEGORY_BOX = {
-  x: 690,
-  y: 395,
-  width: 240,
-  height: 150
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -48,19 +48,26 @@ function cleanTeamName(name: string): string {
   return clean.toUpperCase().trim();
 }
 
-function splitCategory(category: string): string[] {
-  const cleaned = cleanText(category).toUpperCase();
+function splitCategory(category: string) {
+  const cleaned = category.trim().toUpperCase();
+  if (cleaned === "JUVENIL PRIMERA") return ["JUVENIL", "PRIMERA"];
+  if (cleaned === "REGIONAL SEGUNDA") return ["REGIONAL", "SEGUNDA"];
   if (!cleaned) return [];
   
-  // Casos especiales comunes
-  if (cleaned.includes("JUVENIL PRIMERA")) return ["JUVENIL", "PRIMERA"];
-  if (cleaned.includes("REGIONAL SEGUNDA")) return ["REGIONAL", "SEGUNDA"];
-  
   const words = cleaned.split(" ");
-  if (words.length > 1) {
-    return [words[0], words.slice(1).join(" ")];
-  }
+  if (words.length > 1) return [words[0], words.slice(1).join(" ")];
   return [cleaned];
+}
+
+function fitCategoryFont(ctx: CanvasRenderingContext2D, lines: string[], maxWidth: number, startSize = 60, minSize = 34) {
+  let size = startSize;
+  while (size >= minSize) {
+    ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+    const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
+    if (widest <= maxWidth) return size;
+    size--;
+  }
+  return minSize;
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "Arial Black, Impact, sans-serif") {
@@ -119,7 +126,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-        // 1. FRANJA AMARILLA
+        // 1. FRANJA AMARILLA (TOP BAR)
         const topParts = [];
         const day = cleanText(data.day);
         const date = cleanText(data.date);
@@ -139,26 +146,31 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         }
 
         // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO MAXIMIZADO
-        const catLines = splitCategory(data.category);
-        if (catLines.length > 0) {
-          const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
-          const categoryFontFamily = "Arial Black, Impact, sans-serif";
-          const categoryColor = "#1a1a1a";
-          const baseSize = 85; // Aumentado para ocupar más espacio
-          const sideMargin = 12; // Margen pequeño a los lados
+        const categoryText = cleanText(data.category);
+        if (categoryText) {
+          const lines = splitCategory(categoryText);
+          const INNER_MARGIN = 12;
+          const innerX = CATEGORY_BOX.x + INNER_MARGIN;
+          const innerY = CATEGORY_BOX.y + INNER_MARGIN;
+          const innerW = CATEGORY_BOX.width - INNER_MARGIN * 2;
+          const innerH = CATEGORY_BOX.height - INNER_MARGIN * 2;
 
-          if (catLines.length === 1) {
-            const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
-            // Centrado vertical absoluto en el medio del recuadro
-            drawCenteredText(catLines[0], centerX, 475, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+          const fontSize = fitCategoryFont(ctx, lines, innerW, 60, 34);
+          
+          ctx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
+          ctx.fillStyle = "#111111";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          const centerX = innerX + innerW / 2;
+          const centerY = innerY + innerH / 2;
+          const lineGap = Math.max(42, fontSize * 0.95);
+
+          if (lines.length === 1) {
+            ctx.fillText(lines[0], centerX, centerY);
           } else {
-            // Ajuste individual para cada línea para que ocupen lo máximo posible
-            const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
-            const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - sideMargin, baseSize, 20, categoryFontFamily);
-            
-            // Posicionamiento de las dos líneas para que ocupen la altura del recuadro
-            drawCenteredText(catLines[0], centerX, 440, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-            drawCenteredText(catLines[1], centerX, 510, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+            ctx.fillText(lines[0], centerX, centerY - lineGap / 2);
+            ctx.fillText(lines[1], centerX, centerY + lineGap / 2);
           }
         }
 
