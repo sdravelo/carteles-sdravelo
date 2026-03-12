@@ -13,7 +13,7 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// SISTEMA DE ZONAS FIJAS SEGÚN PLANTILLA
+// SISTEMA DE ZONAS AJUSTADO PARA MÁXIMA PRECISIÓN
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
@@ -21,7 +21,7 @@ const ZONES = {
   TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
-  CATEGORY_BOX: { x: 810, y: 485, maxWidth: 280 } 
+  CATEGORY_BOX: { x: 775, y: 485, maxWidth: 280 } 
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -57,13 +57,14 @@ function splitCategory(category: string): string[] {
 
 /**
  * Ajusta el tamaño de la fuente para que el texto quepa en un ancho máximo.
+ * Usa PT Sans para mayor impacto visual.
  */
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18) {
   let size = startSize;
-  ctx.font = `bold ${size}px Arial`;
+  ctx.font = `900 ${size}px 'PT Sans', sans-serif`;
   while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
     size--;
-    ctx.font = `bold ${size}px Arial`;
+    ctx.font = `900 ${size}px 'PT Sans', sans-serif`;
   }
   return size;
 }
@@ -113,7 +114,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const bgImg = await loadImage(backgroundImage);
       ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-      // 1. FRANJA AMARILLA (Más grande: 48px)
+      // 1. FRANJA AMARILLA (Fuente imponente PT Sans)
       const topParts = [];
       const day = cleanText(data.day);
       const date = cleanText(data.date);
@@ -130,31 +131,31 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       if (topParts.length > 0) {
         const topLine = topParts.join("   ");
         const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 48);
-        drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `bold ${topFontSize}px Arial`, "#000000");
+        drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
       }
 
-      // 2. CATEGORÍA (Mucho más grande: 60px y mejor centrado)
+      // 2. CATEGORÍA (Centrado optimizado y estilo llamativo)
       const catLines = splitCategory(data.category);
       if (catLines.length > 0) {
         const baseFontSize = 60;
         if (catLines.length === 1) {
           const fontSize = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, `bold ${fontSize}px Arial`, "#000000");
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, `900 ${fontSize}px 'PT Sans', sans-serif`, "#000000");
         } else {
           const fontSize1 = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
           const fontSize2 = fitText(ctx, catLines[1], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
           
-          // Posicionamiento centrado verticalmente en el recuadro blanco con mayor tamaño
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y - 35, `bold ${fontSize1}px Arial`, "#000000");
-          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y + 35, `bold ${fontSize2}px Arial`, "#000000");
+          // Ajuste vertical para que el bloque de 2 líneas quede perfectamente centrado
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y - 32, `900 ${fontSize1}px 'PT Sans', sans-serif`, "#000000");
+          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y + 32, `900 ${fontSize2}px 'PT Sans', sans-serif`, "#000000");
         }
       }
 
-      // 3. HORA (Tamaño aumentado a 34px)
+      // 3. HORA (Texto centrado en caja azul)
       const time = cleanText(data.time);
       if (time) {
         const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
-        drawCenteredText(ctx, timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "bold 34px Arial", "#ffffff");
+        drawCenteredText(ctx, timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "900 34px 'PT Sans', sans-serif", "#ffffff");
       }
 
       // 4. LOGOS Y NOMBRES
@@ -180,8 +181,8 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         } catch (e) {}
       }
 
-      if (leftName) drawCenteredText(ctx, leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "bold 28px Arial", "#000000");
-      if (rightName) drawCenteredText(ctx, rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "bold 28px Arial", "#000000");
+      if (leftName) drawCenteredText(ctx, leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
+      if (rightName) drawCenteredText(ctx, rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
 
       setImageLoaded(true);
     } catch (err) {
