@@ -21,7 +21,7 @@ const ZONES = {
   TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
-  CATEGORY_BOX: { x: 775, y: 485, maxWidth: 280 } 
+  CATEGORY_BOX: { x: 810, y: 480, maxWidth: 300 } 
 };
 
 function cleanText(text: string | null | undefined): string {
@@ -57,14 +57,13 @@ function splitCategory(category: string): string[] {
 
 /**
  * Ajusta el tamaño de la fuente para que el texto quepa en un ancho máximo.
- * Usa PT Sans para mayor impacto visual.
  */
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18) {
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "'PT Sans', sans-serif") {
   let size = startSize;
-  ctx.font = `900 ${size}px 'PT Sans', sans-serif`;
+  ctx.font = `900 ${size}px ${fontFamily}`;
   while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
     size--;
-    ctx.font = `900 ${size}px 'PT Sans', sans-serif`;
+    ctx.font = `900 ${size}px ${fontFamily}`;
   }
   return size;
 }
@@ -114,7 +113,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
       const bgImg = await loadImage(backgroundImage);
       ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
-      // 1. FRANJA AMARILLA (Fuente imponente PT Sans)
+      // 1. FRANJA AMARILLA
       const topParts = [];
       const day = cleanText(data.day);
       const date = cleanText(data.date);
@@ -134,24 +133,26 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
       }
 
-      // 2. CATEGORÍA (Centrado optimizado y estilo llamativo)
+      // 2. CATEGORÍA (ESTRICTO: Arial Black, dos líneas, centrado en recuadro blanco)
       const catLines = splitCategory(data.category);
       if (catLines.length > 0) {
-        const baseFontSize = 60;
+        const categoryFontFamily = "'Arial Black', Impact, sans-serif";
+        const categoryColor = "#1a1a1a";
+        const baseSize = 42;
+
         if (catLines.length === 1) {
-          const fontSize = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, `900 ${fontSize}px 'PT Sans', sans-serif`, "#000000");
+          const fontSize = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseSize, 20, categoryFontFamily);
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
         } else {
-          const fontSize1 = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
-          const fontSize2 = fitText(ctx, catLines[1], ZONES.CATEGORY_BOX.maxWidth, baseFontSize);
+          const fontSize1 = fitText(ctx, catLines[0], ZONES.CATEGORY_BOX.maxWidth, baseSize, 20, categoryFontFamily);
+          const fontSize2 = fitText(ctx, catLines[1], ZONES.CATEGORY_BOX.maxWidth, baseSize, 20, categoryFontFamily);
           
-          // Ajuste vertical para que el bloque de 2 líneas quede perfectamente centrado
-          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y - 32, `900 ${fontSize1}px 'PT Sans', sans-serif`, "#000000");
-          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, ZONES.CATEGORY_BOX.y + 32, `900 ${fontSize2}px 'PT Sans', sans-serif`, "#000000");
+          drawCenteredText(ctx, catLines[0], ZONES.CATEGORY_BOX.x, 450, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+          drawCenteredText(ctx, catLines[1], ZONES.CATEGORY_BOX.x, 510, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
         }
       }
 
-      // 3. HORA (Texto centrado en caja azul)
+      // 3. HORA
       const time = cleanText(data.time);
       if (time) {
         const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
