@@ -1,9 +1,9 @@
-
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useFirestore, useStorage, useCollection } from '@/firebase';
 import { collection, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,20 +24,21 @@ interface Template {
 
 export function TemplateGallery() {
   const db = useFirestore();
+  const storage = useStorage();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [newName, setNewName] = useState('');
   const [newCategory, setNewCategory] = useState('resultados');
-  const [newImageUrl, setNewImageUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const templatesQuery = query(collection(db, 'templates'), orderBy('updatedAt', 'desc'));
   const { data: templates, loading } = useCollection<Template>(templatesQuery);
 
   const handleAddTemplate = async () => {
-    if (!newImageUrl || !newName) {
+    if (!selectedFile || !newName) {
       toast({
         title: "Faltan datos",
-        description: "Por favor, introduce un nombre y sube una imagen.",
+        description: "Por favor, introduce un nombre y selecciona una imagen.",
         variant: "destructive"
       });
       return;
@@ -45,29 +46,42 @@ export function TemplateGallery() {
 
     setIsUploading(true);
     try {
-      await addDoc(collection(db, 'templates'), {
+      // 1. Subir a Storage
+      const storageRef = ref(storage, `templates/${Date.now()}_${selectedFile.name}`);
+      const uploadResult = await uploadBytes(storageRef, selectedFile);
+      const downloadUrl = await getDownloadURL(uploadResult.ref);
+
+      // 2. Guardar en Firestore (Sin await para evitar bloqueos)
+      addDoc(collection(db, 'templates'), {
         name: newName,
-        url: newImageUrl,
+        url: downloadUrl,
         category: newCategory,
         updatedAt: serverTimestamp(),
       });
+
+      // Resetear estado inmediatamente
       setNewName('');
-      setNewImageUrl(null);
-      toast({ title: "Plantilla guardada", description: "La plantilla se ha añadido correctamente a tu galería." });
-    } catch (error) {
-      toast({ title: "Error", description: "No se pudo guardar la plantilla.", variant: "destructive" });
+      setSelectedFile(null);
+      toast({ title: "Plantilla guardada", description: "La plantilla se está añadiendo a tu galería." });
+    } catch (error: any) {
+      console.error("Error al guardar plantilla:", error);
+      toast({ 
+        title: "Error", 
+        description: "No se pudo subir la imagen al servidor.", 
+        variant: "destructive" 
+      });
     } finally {
       setIsUploading(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, 'templates', id));
-      toast({ title: "Plantilla eliminada" });
-    } catch (error) {
+  const handleDelete = (id: string) => {
+    // Sin await para respuesta instantánea
+    deleteDoc(doc(db, 'templates', id)).catch((err) => {
+      console.error("Error al eliminar:", err);
       toast({ title: "Error", description: "No se pudo eliminar la plantilla.", variant: "destructive" });
-    }
+    });
+    toast({ title: "Plantilla eliminada" });
   };
 
   const categories = [
@@ -114,16 +128,22 @@ export function TemplateGallery() {
             </div>
             <div className="space-y-2">
               <Label>Imagen de fondo</Label>
-              <ImageUpload onUpload={(url) => setNewImageUrl(url as string)} />
+              <ImageUpload 
+                onUpload={() => {}} 
+                onFileSelect={setSelectedFile}
+              />
             </div>
           </div>
           <Button 
             className="w-full h-12 text-lg font-bold" 
             onClick={handleAddTemplate}
-            disabled={isUploading || !newImageUrl || !newName}
+            disabled={isUploading || !selectedFile || !newName}
           >
-            {isUploading ? <Loader2 className="mr-2 animate-spin" /> : <Upload className="mr-2" />}
-            GUARDAR EN GALERÍA
+            {isUploading ? (
+              <><Loader2 className="mr-2 animate-spin" /> GUARDANDO...</>
+            ) : (
+              <><Upload className="mr-2" /> GUARDAR EN GALERÍA</>
+            )}
           </Button>
         </CardContent>
       </Card>

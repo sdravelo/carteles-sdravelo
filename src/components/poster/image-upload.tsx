@@ -2,16 +2,17 @@
 
 import { UploadCloud, X } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 
 interface ImageUploadProps {
   onUpload: (url: string | null | string[]) => void;
+  onFileSelect?: (file: File | null) => void;
   multiple?: boolean;
 }
 
-export default function ImageUpload({ onUpload, multiple = false }: ImageUploadProps) {
+export default function ImageUpload({ onUpload, onFileSelect, multiple = false }: ImageUploadProps) {
   const [previews, setPreviews] = useState<string[]>([]);
   const [isClient, setIsClient] = useState(false);
 
@@ -32,6 +33,9 @@ export default function ImageUpload({ onUpload, multiple = false }: ImageUploadP
       } else {
         setPreviews(newPreviews);
         onUpload(newPreviews[0] || null);
+        if (onFileSelect) {
+          onFileSelect(fileArray[0]);
+        }
       }
     }
   };
@@ -43,12 +47,14 @@ export default function ImageUpload({ onUpload, multiple = false }: ImageUploadP
       onUpload(updatedPreviews);
     } else {
       onUpload(null);
+      if (onFileSelect) onFileSelect(null);
     }
   };
 
   const clearAll = () => {
     setPreviews([]);
     onUpload(multiple ? [] : null);
+    if (onFileSelect) onFileSelect(null);
   };
   
   if (!isClient) {
