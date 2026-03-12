@@ -1,10 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Goal, Trophy, Users } from 'lucide-react';
+import { Goal, Trophy } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
   const posterTypes = [
-    { name: 'Senior', href: '/senior', description: 'Carteles para Regional y Juvenil con lógica de campo.', icon: Users },
     { name: 'Fútbol Base', href: '/futbol-base', description: 'Crea pósters para ligas infantiles.', icon: Goal },
     { name: 'Cartel Resultados', href: '/resultados', description: 'Genera un cartel con los resultados de la jornada.', icon: Trophy, featured: true },
   ];
@@ -22,7 +21,7 @@ export default function Home() {
             </p>
           </div>
         </div>
-        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 py-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto grid max-w-4xl grid-cols-1 gap-6 py-12 sm:grid-cols-2">
           {posterTypes.map((type) => {
             const Icon = type.icon;
             return (
