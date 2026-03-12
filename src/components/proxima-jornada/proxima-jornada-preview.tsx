@@ -13,16 +13,17 @@ interface ProximaJornadaPreviewProps {
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
+// Ajuste fino de coordenadas según feedback visual
 const COORDS = {
-  TOP: { x: 540, y: 360 },
-  TIME: { x: 310, y: 790 },
+  TOP: { x: 540, y: 345 },       // Subido de 360 a 345 para centrar en franja amarilla
+  TIME: { x: 310, y: 805 },      // Bajado de 790 a 805 para centrar en recuadro azul
   LEFT_NAME: { x: 245, y: 640 },
   RIGHT_NAME: { x: 835, y: 885 },
 };
 
 const FONTS = {
   TOP: '900 44px "Arial Black", Impact, sans-serif',
-  TIME: '900 42px "Arial Black", Impact, sans-serif',
+  TIME: '900 52px "Arial Black", Impact, sans-serif', // Aumentado de 42px a 52px
   NAME: '900 38px "Arial Black", Impact, sans-serif',
 };
 
@@ -53,7 +54,6 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Si no hay fondo, limpiamos y salimos
     if (!backgroundImage) {
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       setImageLoaded(false);
@@ -62,9 +62,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
       return;
     }
 
-    // Función para cargar o recuperar la imagen de la caché local
     const loadImage = (src: string): Promise<HTMLImageElement | null> => {
-      // Si ya tenemos la imagen cargada para esta URL, no volvemos a descargar
       if (bgImageRef.current && lastUrlRef.current === src) {
         return Promise.resolve(bgImageRef.current);
       }
@@ -79,7 +77,6 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
           resolve(img);
         };
         img.onerror = () => {
-          console.warn("Fallo carga con CORS en Próxima Jornada, reintentando sin crossOrigin...");
           const fallbackImg = new Image();
           fallbackImg.src = src;
           fallbackImg.onload = () => {
@@ -87,10 +84,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
             lastUrlRef.current = src;
             resolve(fallbackImg);
           };
-          fallbackImg.onerror = (err) => {
-            console.error("Error fatal cargando imagen de fondo:", src, err);
-            resolve(null);
-          };
+          fallbackImg.onerror = () => resolve(null);
         };
       });
     };
@@ -104,11 +98,9 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         return;
       }
 
-      // IMPORTANTE: Limpiamos y dibujamos todo de forma atómica para evitar el parpadeo
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // Dibujar textos solo si tienen contenido real
       const topParts = [];
       const day = (data.day || "").trim();
       const date = (data.date || "").trim();
@@ -124,8 +116,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
       
       const topLine = topParts.join("   ");
 
-      const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
-      if (shouldDrawTopLine && topLine.trim()) {
+      if (topLine.trim()) {
         drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
       }
 
@@ -159,8 +150,8 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
       link.href = dataUrl;
       link.click();
     } catch (e) {
-      console.error("Fallo al exportar cartel (posible restricción CORS):", e);
-      alert("Error de seguridad: La imagen del servidor no permite exportación directa. Por favor, sube el fondo manualmente desde tu ordenador en lugar de usar la galería para este cartel.");
+      console.error("Export error:", e);
+      alert("Error de seguridad: Sube el fondo manualmente para poder exportar.");
     } finally {
       setIsExporting(false);
     }
