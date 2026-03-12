@@ -138,7 +138,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
       }
 
-      // 2. CATEGORÍA
+      // 2. CATEGORÍA (RECUADRO BLANCO)
       const catLines = splitCategory(data.category);
       if (catLines.length > 0) {
         const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
@@ -147,8 +147,8 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         const categoryColor = "#1a1a1a";
         const baseSize = 42;
 
-        // Bajamos un poco el texto para que quede mejor centrado
-        const yOffset = 15; 
+        // Bajamos un poco más el texto para que quede mejor centrado visualmente (yOffset aumentado de 15 a 25)
+        const yOffset = 25; 
 
         if (catLines.length === 1) {
           const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
