@@ -2,7 +2,7 @@
 
 import { UploadCloud, X } from 'lucide-react';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 
@@ -10,11 +10,14 @@ interface ImageUploadProps {
   onUpload: (url: string | null | string[]) => void;
   onFileSelect?: (file: File | null) => void;
   multiple?: boolean;
+  id?: string;
 }
 
-export default function ImageUpload({ onUpload, onFileSelect, multiple = false }: ImageUploadProps) {
+export default function ImageUpload({ onUpload, onFileSelect, multiple = false, id: providedId }: ImageUploadProps) {
   const [previews, setPreviews] = useState<string[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const generatedId = useId();
+  const id = providedId || generatedId;
 
   useEffect(() => {
     setIsClient(true);
@@ -65,7 +68,7 @@ export default function ImageUpload({ onUpload, onFileSelect, multiple = false }
     <div className="space-y-2">
       <div className="relative flex items-center justify-center w-full">
         <label
-          htmlFor={`dropzone-file-${multiple}`}
+          htmlFor={id}
           className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted transition-colors"
         >
           <div className="flex flex-col items-center justify-center pt-5 pb-6">
@@ -76,7 +79,7 @@ export default function ImageUpload({ onUpload, onFileSelect, multiple = false }
             <p className="text-xs text-muted-foreground">PNG, JPG, o WEBP</p>
           </div>
           <Input
-            id={`dropzone-file-${multiple}`}
+            id={id}
             type="file"
             className="hidden"
             accept="image/png, image/jpeg, image/webp"

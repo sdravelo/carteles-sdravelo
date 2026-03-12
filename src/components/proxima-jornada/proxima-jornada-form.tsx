@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -73,7 +72,7 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
       if (result.success && result.data) {
         const d = result.data;
         form.setValue('rivalName', d.rival.toUpperCase());
-        form.setValue('raveloName', "S.D. RAVELO"); // Valor sugerido tras análisis
+        form.setValue('raveloName', "S.D. RAVELO");
         form.setValue('isAway', d.isAway);
         form.setValue('day', d.day.toUpperCase());
         form.setValue('date', d.date.toUpperCase());
@@ -200,11 +199,11 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
               <div className="col-span-2 grid grid-cols-2 gap-4 border-y py-4 border-dashed">
                  <div className="space-y-2">
                    <Label className="text-[10px] uppercase font-bold">Escudo Ravelo</Label>
-                   <ImageUpload onUpload={(url) => form.setValue('raveloLogo', url as string)} />
+                   <ImageUpload id="upload-ravelo-logo" onUpload={(url) => form.setValue('raveloLogo', url as string)} />
                  </div>
                  <div className="space-y-2">
                    <Label className="text-[10px] uppercase font-bold">Escudo Rival</Label>
-                   <ImageUpload onUpload={(url) => form.setValue('rivalLogo', url as string)} />
+                   <ImageUpload id="upload-rival-logo" onUpload={(url) => form.setValue('rivalLogo', url as string)} />
                  </div>
               </div>
 
