@@ -112,7 +112,6 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
 
     const render = async () => {
       try {
-        console.log("Renderizando con imagen:", backgroundImage);
         const bgImg = await loadImage(backgroundImage);
         if (!isMounted) return;
 
@@ -138,25 +137,25 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
         }
 
-        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO
+        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO AJUSTADO
         const catLines = splitCategory(data.category);
         if (catLines.length > 0) {
           const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
-          const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2;
           const categoryFontFamily = "Arial Black, Impact, sans-serif";
           const categoryColor = "#1a1a1a";
           const baseSize = 42;
 
+          // Bajamos las coordenadas Y para un mejor centrado visual
+          // Originalmente estaban en 450 y 510. Las movemos a 470 y 530 para bajarlas.
           if (catLines.length === 1) {
             const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-            drawCenteredText(catLines[0], centerX, centerY + 10, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[0], centerX, 500, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
           } else {
             const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
             const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
             
-            // Bajado un poco más para centrado visual perfecto (485 y 545)
-            drawCenteredText(catLines[0], centerX, 485, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-            drawCenteredText(catLines[1], centerX, 545, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[0], centerX, 470, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[1], centerX, 530, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
           }
         }
 
@@ -228,7 +227,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
-            <p className="text-sm text-muted-foreground font-medium">No hay imagen de fondo cargada</p>
+            <p className="text-sm text-muted-foreground font-medium">Sube la plantilla de fondo para ver la previa</p>
           </div>
         )}
       </div>

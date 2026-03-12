@@ -9,25 +9,21 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Save, History } from 'lucide-react';
+import { Loader2, ImageIcon } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 interface SeniorFormProps {
-  onUploadTemplate: (file: File) => Promise<void>;
-  isUploading: boolean;
+  setBackgroundImage: (url: string | null) => void;
 }
 
-export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
+export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
   const form = useFormContext<SeniorFormData>();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
-
-  const seniorType = form.watch('seniorType');
-  const templateSource = form.watch('templateSource');
 
   const handleAIProcess = async () => {
     if (!imageFile) {
@@ -62,13 +58,6 @@ export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
       }
       setIsProcessing(false);
     };
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      onUploadTemplate(file);
-    }
   };
 
   return (
@@ -115,61 +104,11 @@ export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
       <section className="space-y-4">
         <h2 className="text-xl font-bold font-headline flex items-center gap-2">
           <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">2</span>
-          Plantilla de fondo
+          Subir plantilla de fondo
         </h2>
         <Card>
-          <CardContent className="pt-6 space-y-4">
-            <FormField
-              control={form.control}
-              name="templateSource"
-              render={({ field }) => (
-                <FormItem className="space-y-3">
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                      className="flex gap-4"
-                    >
-                      <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="saved" />
-                        </FormControl>
-                        <FormLabel className="font-normal flex items-center gap-2 cursor-pointer">
-                          <History className="w-4 h-4" /> Usar guardada
-                        </FormLabel>
-                      </FormItem>
-                      <FormItem className="flex items-center space-x-3 space-y-0">
-                        <FormControl>
-                          <RadioGroupItem value="new" />
-                        </FormControl>
-                        <FormLabel className="font-normal flex items-center gap-2 cursor-pointer">
-                          <Save className="w-4 h-4" /> Subir nueva
-                        </FormLabel>
-                      </FormItem>
-                    </RadioGroup>
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            {templateSource === 'new' && (
-              <div className="pt-4 border-t space-y-3">
-                <Label className="text-sm font-medium">Selecciona la nueva imagen de fondo</Label>
-                <Input 
-                  type="file" 
-                  accept="image/*" 
-                  onChange={handleFileChange} 
-                  disabled={isUploading}
-                  className="cursor-pointer"
-                />
-                {isUploading && (
-                  <div className="flex items-center gap-2 text-xs text-primary animate-pulse">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    Guardando plantilla en el servidor...
-                  </div>
-                )}
-              </div>
-            )}
+          <CardContent className="pt-6">
+            <ImageUpload onUpload={(url) => setBackgroundImage(url as string)} />
           </CardContent>
         </Card>
       </section>
@@ -177,7 +116,7 @@ export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
       <section className="space-y-4">
         <h2 className="text-xl font-bold font-headline flex items-center gap-2">
           <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">3</span>
-          Analizar Federación
+          Analizar Federación (IA)
         </h2>
         <Card>
           <CardContent className="pt-6 space-y-4">
@@ -218,7 +157,7 @@ export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
               <FormField control={form.control} name="category" render={({ field }) => (
                 <FormItem className="col-span-2">
                   <FormLabel className="text-xs uppercase">Categoría (Recuadro Blanco)</FormLabel>
-                  <FormControl><Input {...field} /></FormControl>
+                  <FormControl><Input {...field} placeholder="JUVENIL PRIMERA" /></FormControl>
                 </FormItem>
               )} />
               
