@@ -41,6 +41,8 @@ function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number
 
 export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const bgImageRef = useRef<HTMLImageElement | null>(null);
+  const lastUrlRef = useRef<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
@@ -51,24 +53,40 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
+    // Si no hay fondo, limpiamos y salimos
     if (!backgroundImage) {
+      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       setImageLoaded(false);
+      bgImageRef.current = null;
+      lastUrlRef.current = null;
       return;
     }
 
+    // Función para cargar o recuperar la imagen de la caché local
     const loadImage = (src: string): Promise<HTMLImageElement | null> => {
+      // Si ya tenemos la imagen cargada para esta URL, no volvemos a descargar
+      if (bgImageRef.current && lastUrlRef.current === src) {
+        return Promise.resolve(bgImageRef.current);
+      }
+
       return new Promise((resolve) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.src = src;
-        img.onload = () => resolve(img);
+        img.onload = () => {
+          bgImageRef.current = img;
+          lastUrlRef.current = src;
+          resolve(img);
+        };
         img.onerror = () => {
           console.warn("Fallo carga con CORS en Próxima Jornada, reintentando sin crossOrigin...");
           const fallbackImg = new Image();
           fallbackImg.src = src;
-          fallbackImg.onload = () => resolve(fallbackImg);
+          fallbackImg.onload = () => {
+            bgImageRef.current = fallbackImg;
+            lastUrlRef.current = src;
+            resolve(fallbackImg);
+          };
           fallbackImg.onerror = (err) => {
             console.error("Error fatal cargando imagen de fondo:", src, err);
             resolve(null);
@@ -78,53 +96,52 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     };
 
     const render = async () => {
-      try {
-        const bgImg = await loadImage(backgroundImage);
-        if (!isMounted) return;
+      const bgImg = await loadImage(backgroundImage);
+      if (!isMounted) return;
 
-        if (!bgImg) {
-          setImageLoaded(false);
-          return;
-        }
-
-        ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-        const topParts = [];
-        const day = (data.day || "").trim();
-        const date = (data.date || "").trim();
-        const field = (data.field || "").trim();
-        const matchday = (data.matchday || "").trim();
-
-        if (hasValue(day) && hasValue(date)) topParts.push(`${day} ${date}`);
-        else if (hasValue(day)) topParts.push(day);
-        else if (hasValue(date)) topParts.push(date);
-        
-        if (hasValue(field)) topParts.push(field);
-        if (hasValue(matchday)) topParts.push(matchday);
-        
-        const topLine = topParts.join("   ");
-
-        const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
-        if (shouldDrawTopLine && topLine.trim()) {
-          drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
-        }
-
-        if (hasValue(data.raveloName)) {
-           drawCenteredText(ctx, data.raveloName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
-        }
-
-        if (hasValue(data.rivalName)) {
-           drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
-        }
-
-        if (hasValue(data.time)) {
-          drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
-        }
-
-        if (isMounted) setImageLoaded(true);
-      } catch (e) {
-        console.error("Error en renderizado de preview:", e);
+      if (!bgImg) {
+        setImageLoaded(false);
+        return;
       }
+
+      // IMPORTANTE: Limpiamos y dibujamos todo de forma atómica para evitar el parpadeo
+      ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+      // Dibujar textos solo si tienen contenido real
+      const topParts = [];
+      const day = (data.day || "").trim();
+      const date = (data.date || "").trim();
+      const field = (data.field || "").trim();
+      const matchday = (data.matchday || "").trim();
+
+      if (hasValue(day) && hasValue(date)) topParts.push(`${day} ${date}`);
+      else if (hasValue(day)) topParts.push(day);
+      else if (hasValue(date)) topParts.push(date);
+      
+      if (hasValue(field)) topParts.push(field);
+      if (hasValue(matchday)) topParts.push(matchday);
+      
+      const topLine = topParts.join("   ");
+
+      const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
+      if (shouldDrawTopLine && topLine.trim()) {
+        drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
+      }
+
+      if (hasValue(data.raveloName)) {
+         drawCenteredText(ctx, data.raveloName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
+      }
+
+      if (hasValue(data.rivalName)) {
+         drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
+      }
+
+      if (hasValue(data.time)) {
+        drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
+      }
+
+      setImageLoaded(true);
     };
 
     render();
