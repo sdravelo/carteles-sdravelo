@@ -1,14 +1,12 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Goal, Trophy, Image as ImageIcon, Users } from 'lucide-react';
+import { Goal, Trophy, Image as ImageIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Home() {
   const posterTypes = [
     { name: 'Resultados', href: '/resultados', description: 'Cartel con los resultados de la jornada.', icon: Trophy },
     { name: 'Fútbol Base', href: '/futbol-base', description: 'Pósters para ligas infantiles.', icon: Goal },
-    { name: 'Juvenil', href: '/juvenil', description: 'Cartel específico para el equipo Juvenil.', icon: Users, featured: true },
-    { name: 'Regional', href: '/regional', description: 'Cartel específico para el equipo Regional.', icon: Users, featured: true },
     { name: 'Galería', href: '/carteles', description: 'Gestiona tus plantillas y fondos.', icon: ImageIcon },
   ];
 
@@ -30,10 +28,10 @@ export default function Home() {
             const Icon = type.icon;
             return (
               <Link key={type.name} href={type.href} className="group">
-                <Card className={`h-full transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-2 border-2 ${type.featured ? 'border-accent/20 hover:border-accent' : 'border-transparent hover:border-primary'}`}>
+                <Card className="h-full transition-all duration-300 ease-in-out hover:shadow-xl hover:-translate-y-2 border-2 border-transparent hover:border-primary">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-xl font-medium font-headline">{type.name}</CardTitle>
-                    <Icon className={`h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors ${type.featured ? 'group-hover:text-accent' : ''}`} />
+                    <Icon className="h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors" />
                   </CardHeader>
                   <CardContent>
                     <p className="text-sm text-muted-foreground">{type.description}</p>

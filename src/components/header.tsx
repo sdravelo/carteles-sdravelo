@@ -2,7 +2,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Goal, Image as ImageIcon, Trophy, Users } from 'lucide-react';
+import { Goal, Image as ImageIcon, Trophy } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
@@ -13,8 +13,6 @@ export function AppHeader() {
     { name: 'Inicio', href: '/' },
     { name: 'Base', href: '/futbol-base' },
     { name: 'Resultados', href: '/resultados' },
-    { name: 'Juvenil', href: '/juvenil' },
-    { name: 'Regional', href: '/regional' },
     { name: 'Galería', href: '/carteles', icon: ImageIcon },
   ];
 
