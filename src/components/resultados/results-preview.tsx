@@ -14,19 +14,14 @@ interface ResultsPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1280;
 
-// FILAS DE DATOS (CENTRO VERTICAL)
 const ROWS_Y = [290, 400, 510, 620, 730, 840, 950, 1060];
-
-// FILAS DE CABECERA (CENTRO VERTICAL DE LA BARRA VERDE)
 const HEADER_ROWS_Y = [232, 342, 452, 562, 672, 782, 892, 1002];
 
-// COLUMNAS CABECERA
 const HEADER_X = {
   left: 120,
   right: 955,
 };
 
-// COLUMNAS DATOS
 const COLS_X = {
   homeTeam: 165,
   homeGoals: 496, 
@@ -123,31 +118,43 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         data.partidos.forEach((match, i) => {
           if (!match) return;
 
-          // RENDER CABECERA
           const headerY = HEADER_ROWS_Y[i] + 4;
-          
           const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
           drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
-          
           drawText(ctx, cleanMatchday(match.jornada), HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
 
-          // RENDER DATOS
           const dataY = ROWS_Y[i];
-          
-          // Equipo Local (Tamaño reducido de 24 a 21 para mejor ajuste)
           drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 21);
-          
-          // Goles
           drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY + 3, MAX_WIDTHS.homeGoals, 30);
           drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY + 3, MAX_WIDTHS.awayGoals, 30);
-          
-          // Equipo Visitante (Tamaño reducido de 24 a 21)
           drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 21);
         });
 
         setImageLoaded(true);
       };
-      img.onerror = () => setImageLoaded(false);
+      img.onerror = () => {
+        console.warn("Fallo carga con CORS en Resultados, reintentando sin crossOrigin...");
+        const fallbackImg = new Image();
+        fallbackImg.src = backgroundImage;
+        fallbackImg.onload = () => {
+          ctx.drawImage(fallbackImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+          // Dibujar el resto igual
+          data.partidos.forEach((match, i) => {
+            if (!match) return;
+            const headerY = HEADER_ROWS_Y[i] + 4;
+            const dateStr = [match.fecha, match.hora].filter(Boolean).join(" ");
+            drawText(ctx, dateStr, HEADER_X.left, headerY, MAX_WIDTHS.headerSides, 18, "left");
+            drawText(ctx, cleanMatchday(match.jornada), HEADER_X.right, headerY, MAX_WIDTHS.headerSides, 18, "right");
+            const dataY = ROWS_Y[i];
+            drawText(ctx, cleanTeamName(match.equipoLocal), COLS_X.homeTeam, dataY, MAX_WIDTHS.homeTeam, 21);
+            drawText(ctx, String(match.resultadoLocal ?? ""), COLS_X.homeGoals, dataY + 3, MAX_WIDTHS.homeGoals, 30);
+            drawText(ctx, String(match.resultadoVisitante ?? ""), COLS_X.awayGoals, dataY + 3, MAX_WIDTHS.awayGoals, 30);
+            drawText(ctx, cleanTeamName(match.equipoVisitante), COLS_X.awayTeam, dataY, MAX_WIDTHS.awayTeam, 21);
+          });
+          setImageLoaded(true);
+        };
+        fallbackImg.onerror = () => setImageLoaded(false);
+      };
     } else {
       setImageLoaded(false);
     }
@@ -170,6 +177,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
       link.click();
     } catch (err) {
       console.error('Error al exportar imagen:', err);
+      alert("Error de seguridad: La imagen del servidor no permite exportación directa. Por favor, sube el fondo manualmente desde tu ordenador en lugar de usar la galería para este cartel.");
     } finally {
       setIsExporting(false);
     }
@@ -196,7 +204,7 @@ export function ResultsPreview({ data, backgroundImage }: ResultsPreviewProps) {
         )}
       </div>
 
-      <div className="w-full max-w-sm space-y-4">
+      <div className="w-full max-sm space-y-4">
         {!backgroundImage && (
           <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
             <AlertCircle className="h-4 w-4" />

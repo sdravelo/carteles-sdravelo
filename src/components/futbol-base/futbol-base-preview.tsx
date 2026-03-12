@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { FutbolBaseFormData } from './futbol-base-editor';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, ImageIcon } from 'lucide-react';
@@ -14,7 +13,6 @@ interface FutbolBasePreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// Se han subido las filas significativamente (inicio en 100) para dejar espacio libre abajo
 const MATCH_ROWS = [100, 260, 420, 580, 740, 900];
 const DATA_OFFSET = 55;
 const MAX_LINE_WIDTH = 980;
@@ -54,9 +52,15 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
         img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = (e) => {
-          console.error("Error cargando fondo base:", src, e);
-          resolve(null);
+        img.onerror = () => {
+          console.warn("Fallo carga con CORS en Fútbol Base, reintentando sin crossOrigin...");
+          const fallbackImg = new Image();
+          fallbackImg.src = src;
+          fallbackImg.onload = () => resolve(fallbackImg);
+          fallbackImg.onerror = (e) => {
+            console.error("Fallo total al cargar fondo base:", src, e);
+            resolve(null);
+          };
         };
       });
     };
@@ -73,8 +77,6 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
             if (!match || !match.teamName) return;
             
             const y = MATCH_ROWS[i];
-
-            // LÍNEA 1: EQUIPO (+ RIVAL si no descansa)
             let line1 = match.teamName;
             if (!match.rest && match.rival) {
               line1 = `${match.teamName} & ${match.rival}`;
@@ -87,7 +89,6 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
             ctx.textBaseline = 'middle';
             ctx.fillText(line1.toUpperCase(), TEMPLATE_WIDTH / 2, y);
 
-            // LÍNEA 2: DATOS O DESCANSA
             let line2 = match.rest 
               ? 'DESCANSA' 
               : `${match.day || ''} ${match.date || ''} ${match.time || ''} ${match.field || ''}`.trim();
@@ -124,7 +125,7 @@ export function FutbolBasePreview({ data, backgroundImage }: FutbolBasePreviewPr
       link.click();
     } catch (err) {
       console.error('Error al exportar base (posible CORS):', err);
-      alert("Error al exportar. Si estás usando una imagen de la galería, intenta subirla directamente.");
+      alert("Error de seguridad: La imagen del servidor no permite exportación directa. Por favor, sube el fondo manualmente desde tu ordenador en lugar de usar la galería para este cartel.");
     } finally {
       setIsExporting(false);
     }

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
@@ -14,7 +13,6 @@ interface ProximaJornadaPreviewProps {
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
-// COORDENADAS FIJAS EXACTAS
 const COORDS = {
   TOP: { x: 540, y: 360 },
   TIME: { x: 310, y: 790 },
@@ -53,7 +51,6 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Limpiar siempre antes de empezar
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
     if (!backgroundImage) {
@@ -64,13 +61,18 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const loadImage = (src: string): Promise<HTMLImageElement | null> => {
       return new Promise((resolve) => {
         const img = new Image();
-        // Importante: anonymous para permitir exportación si el servidor lo permite
         img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = (err) => {
-          console.error("Error cargando imagen de fondo:", src, err);
-          resolve(null);
+        img.onerror = () => {
+          console.warn("Fallo carga con CORS en Próxima Jornada, reintentando sin crossOrigin...");
+          const fallbackImg = new Image();
+          fallbackImg.src = src;
+          fallbackImg.onload = () => resolve(fallbackImg);
+          fallbackImg.onerror = (err) => {
+            console.error("Error fatal cargando imagen de fondo:", src, err);
+            resolve(null);
+          };
         };
       });
     };
@@ -81,15 +83,12 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         if (!isMounted) return;
 
         if (!bgImg) {
-          console.warn("No se pudo cargar la imagen de fondo.");
           setImageLoaded(false);
           return;
         }
 
-        // 1. DIBUJAR FONDO (PLANTILLA)
         ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        // 2. CONSTRUIR FRANJA AMARILLA
         const topParts = [];
         const day = (data.day || "").trim();
         const date = (data.date || "").trim();
@@ -105,7 +104,6 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         
         const topLine = topParts.join("   ");
 
-        // 3. RENDERIZADO DE TEXTOS
         const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
         if (shouldDrawTopLine && topLine.trim()) {
           drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
@@ -138,7 +136,6 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     if (!canvas || !backgroundImage) return;
     setIsExporting(true);
     try {
-      // Intentar exportar. Puede fallar si la imagen de la galería no tiene CORS
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const link = document.createElement('a');
       link.download = `proxima-jornada-${Date.now()}.jpg`;
@@ -146,7 +143,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
       link.click();
     } catch (e) {
       console.error("Fallo al exportar cartel (posible restricción CORS):", e);
-      alert("Error al exportar: La imagen de fondo tiene restricciones de seguridad. Prueba a subirla directamente en lugar de usar la galería.");
+      alert("Error de seguridad: La imagen del servidor no permite exportación directa. Por favor, sube el fondo manualmente desde tu ordenador en lugar de usar la galería para este cartel.");
     } finally {
       setIsExporting(false);
     }
