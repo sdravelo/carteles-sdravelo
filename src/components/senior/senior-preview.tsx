@@ -21,12 +21,19 @@ const CATEGORY_BOX = {
   height: 170,
 };
 
+// RECUADRO AZUL/HORA
+const TIME_BOX = {
+  x: 135,
+  y: 700,
+  width: 250,
+  height: 75,
+};
+
 // SISTEMA DE ZONAS (Coordenadas para una plantilla 1080x1350)
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
   LEFT_NAME: { x: 260, y: 640 },
-  TIME_BOX: { x: 260, y: 735 },
   RIGHT_BADGE: { x: 810, y: 520, size: 150 },
   RIGHT_NAME: { x: 810, y: 700 },
 };
@@ -59,21 +66,21 @@ function splitCategory(category: string) {
   return [cleaned, ""];
 }
 
-function fitCategoryFont(
+function fitFontToBox(
   ctx: CanvasRenderingContext2D,
-  lines: string[],
+  text: string,
   maxWidth: number,
+  maxHeight: number,
   startSize = 64,
-  minSize = 34
+  minSize = 24
 ) {
   let size = startSize;
-  while (size >= minSize) {
-    ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
-    const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
-    if (widest <= maxWidth) return size;
+  ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+  while (size > minSize && (ctx.measureText(text).width > maxWidth || size > maxHeight)) {
     size--;
+    ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
   }
-  return minSize;
+  return size;
 }
 
 function drawCategory(
@@ -89,10 +96,16 @@ function drawCategory(
   const innerH = CATEGORY_BOX.height - INNER_MARGIN * 2;
 
   const lines = splitCategory(category);
-  const fontSize = fitCategoryFont(ctx, lines, innerW, 64, 34);
-
-  console.log("Categoria renderizada:", category);
-  console.log("Font size categoria:", fontSize);
+  
+  // Para categorías de 2 líneas, usamos una lógica de ajuste para el bloque
+  let size = 64;
+  ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+  const widest = Math.max(...lines.map(line => ctx.measureText(line).width));
+  while (size > 34 && (widest > innerW || (size * 2) > innerH)) {
+    size--;
+    ctx.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+  }
+  const fontSize = size;
 
   ctx.fillStyle = "#111111";
   ctx.textAlign = "center";
@@ -110,6 +123,33 @@ function drawCategory(
   } else {
     ctx.fillText(lines[0], centerX, centerY);
   }
+}
+
+function drawTime(
+  ctx: CanvasRenderingContext2D,
+  time: string
+) {
+  if (!time || !time.trim()) return;
+
+  const INNER_MARGIN = 8;
+  const innerX = TIME_BOX.x + INNER_MARGIN;
+  const innerY = TIME_BOX.y + INNER_MARGIN;
+  const innerW = TIME_BOX.width - INNER_MARGIN * 2;
+  const innerH = TIME_BOX.height - INNER_MARGIN * 2;
+
+  const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
+  
+  const fontSize = fitFontToBox(ctx, timeText, innerW, innerH, 54, 28);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `900 ${fontSize}px "Arial Black", Impact, sans-serif`;
+
+  const centerX = innerX + innerW / 2;
+  const centerY = innerY + innerH / 2;
+
+  ctx.fillText(timeText, centerX, centerY + 2); // Un pequeño ajuste de +2 para centrado visual
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "Arial Black, Impact, sans-serif") {
@@ -187,15 +227,11 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
           drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
         }
 
-        // 2. CATEGORÍA (RECUADRO BLANCO) - Renderizado corregido
+        // 2. CATEGORÍA (RECUADRO BLANCO)
         drawCategory(ctx, data.category);
 
-        // 3. HORA
-        const time = cleanText(data.time);
-        if (time) {
-          const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
-          drawCenteredText(timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "900 34px 'PT Sans', sans-serif", "#ffffff");
-        }
+        // 3. HORA (RECUADRO AZUL)
+        drawTime(ctx, data.time);
 
         // 4. LOGOS Y NOMBRES
         const leftLogoSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
