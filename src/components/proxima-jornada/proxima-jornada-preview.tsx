@@ -11,25 +11,37 @@ interface ProximaJornadaPreviewProps {
   backgroundImage: string | null;
 }
 
-const TEMPLATE_WIDTH = 1080;
-const TEMPLATE_HEIGHT = 1350;
+const CANVAS_WIDTH = 1080;
+const CANVAS_HEIGHT = 1350;
 
-const CATEGORY_BOX = { x: 690, y: 395, width: 240, height: 170 };
-const TIME_BOX = { x: 135, y: 700, width: 250, height: 75 };
-
-const ZONES = {
-  TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
-  LEFT_BADGE: { x: 260, y: 470, size: 160 },
-  LEFT_NAME: { x: 260, y: 640 },
-  RIGHT_BADGE: { x: 810, y: 520, size: 160 },
-  RIGHT_NAME: { x: 810, y: 700 },
+// COORDENADAS FIJAS EXACTAS
+const COORDS = {
+  TOP_LINE: { x: 540, y: 360 },
+  TIME: { x: 310, y: 690 },
+  LEFT_BADGE: { x: 245, y: 500, w: 170, h: 170 },
+  LEFT_NAME: { x: 245, y: 650 },
+  RIGHT_BADGE: { x: 835, y: 650, w: 170, h: 170 },
+  RIGHT_NAME: { x: 835, y: 865 },
 };
 
-function splitCategory(category: string) {
-  const cleaned = (category || "").trim().toUpperCase();
-  const parts = cleaned.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return [parts[0], parts.slice(1).join(" ")];
-  return [cleaned, ""];
+const FONTS = {
+  TOP: '900 44px "Arial Black", Impact, sans-serif',
+  TIME: '900 42px "Arial Black", Impact, sans-serif',
+  NAME: '900 38px "Arial Black", Impact, sans-serif',
+};
+
+function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string) {
+  if (!text || !String(text).trim()) return;
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(text).trim().toUpperCase(), x, y);
+}
+
+function drawCenteredImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number) {
+  if (!img) return;
+  ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
 }
 
 export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaPreviewProps) {
@@ -44,90 +56,77 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const loadImage = (src: string | null): Promise<HTMLImageElement> => {
-      return new Promise((resolve, reject) => {
-        if (!src) return reject();
+    const loadImage = (src: string | null): Promise<HTMLImageElement | null> => {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = () => reject();
+        img.onerror = () => resolve(null);
       });
     };
 
     const render = async () => {
       try {
-        const bgImg = await loadImage(backgroundImage);
-        if (!isMounted) return;
+        // Carga de todos los recursos necesarios
+        const [bgImg, raveloBadge, rivalBadge] = await Promise.all([
+          loadImage(backgroundImage),
+          loadImage(data.raveloLogo),
+          loadImage(data.rivalLogo)
+        ]);
 
-        ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
-        ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+        if (!isMounted || !bgImg) return;
 
-        // TOP BAR
-        const parts = [data.day, data.date, data.field, data.matchday].filter(p => !!p && p.trim() !== "");
-        if (parts.length > 0) {
-          const text = parts.join("   ").toUpperCase();
-          ctx.font = "900 32px 'Arial Black', Impact, sans-serif";
-          ctx.fillStyle = "#000000";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(text, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y);
+        // 1. DIBUJAR FONDO (PLANTILLA)
+        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // 2. CONSTRUIR FRANJA AMARILLA
+        const topParts = [];
+        if (data.day && data.date) topParts.push(`${data.day} ${data.date}`);
+        else if (data.day) topParts.push(data.day);
+        else if (data.date) topParts.push(data.date);
+        if (data.field) topParts.push(data.field);
+        if (data.matchday) topParts.push(data.matchday);
+        
+        const topLine = topParts.join("   ");
+        if (topLine.trim()) {
+          drawCenteredText(ctx, topLine, COORDS.TOP_LINE.x, COORDS.TOP_LINE.y, FONTS.TOP, "#111111");
         }
 
-        // CATEGORY
-        if (data.category) {
-          const lines = splitCategory(data.category);
-          ctx.fillStyle = "#111111";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = `900 48px "Arial Black", Impact, sans-serif`;
-          const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
-          const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2;
-          if (lines[1]) {
-            ctx.fillText(lines[0], centerX, centerY - 30);
-            ctx.fillText(lines[1], centerX, centerY + 30);
-          } else {
-            ctx.fillText(lines[0], centerX, centerY);
-          }
+        // 3. HORA EN RECUADRO AZUL
+        if (data.time && data.time.trim()) {
+          drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
         }
 
-        // TIME
-        if (data.time) {
-          const timeText = data.time.toUpperCase().includes("H") ? data.time.toUpperCase() : `${data.time.toUpperCase()} H`;
-          ctx.fillStyle = "#ffffff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.font = `900 42px "Arial Black", Impact, sans-serif`;
-          ctx.fillText(timeText, TIME_BOX.x + TIME_BOX.width / 2, TIME_BOX.y + TIME_BOX.height / 2 + 2);
+        // 4. LÓGICA DE LOCAL / VISITANTE
+        const raveloName = "S.D. RAVELO";
+        const leftBadge = data.isAway ? rivalBadge : raveloBadge;
+        const rightBadge = data.isAway ? raveloBadge : rivalBadge;
+        const leftName = data.isAway ? data.rivalName : raveloName;
+        const rightName = data.isAway ? raveloName : data.rivalName;
+
+        // DIBUJAR LADO IZQUIERDO
+        if (leftBadge) {
+          drawCenteredImage(ctx, leftBadge, COORDS.LEFT_BADGE.x, COORDS.LEFT_BADGE.y, COORDS.LEFT_BADGE.w, COORDS.LEFT_BADGE.h);
+        }
+        if (leftName) {
+          drawCenteredText(ctx, leftName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
         }
 
-        // LOGOS Y NOMBRES
-        const leftLogo = data.isAway ? data.rivalLogo : data.raveloLogo;
-        const rightLogo = data.isAway ? data.raveloLogo : data.rivalLogo;
-        const leftName = data.isAway ? data.rivalName : (data.rivalName ? "S.D. RAVELO" : "");
-        const rightName = data.isAway ? (data.rivalName ? "S.D. RAVELO" : "") : data.rivalName;
-
-        if (leftLogo) {
-          try {
-            const img = await loadImage(leftLogo);
-            ctx.drawImage(img, ZONES.LEFT_BADGE.x - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.y - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.size, ZONES.LEFT_BADGE.size);
-          } catch (e) {}
+        // DIBUJAR LADO DERECHO
+        if (rightBadge) {
+          drawCenteredImage(ctx, rightBadge, COORDS.RIGHT_BADGE.x, COORDS.RIGHT_BADGE.y, COORDS.RIGHT_BADGE.w, COORDS.RIGHT_BADGE.h);
         }
-        if (rightLogo) {
-          try {
-            const img = await loadImage(rightLogo);
-            ctx.drawImage(img, ZONES.RIGHT_BADGE.x - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.y - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.size, ZONES.RIGHT_BADGE.size);
-          } catch (e) {}
+        if (rightName) {
+          drawCenteredText(ctx, rightName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
         }
-
-        ctx.font = "900 26px 'Arial Black', Impact, sans-serif";
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "center";
-        if (leftName) ctx.fillText(leftName.toUpperCase(), ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y);
-        if (rightName) ctx.fillText(rightName.toUpperCase(), ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y);
 
         if (isMounted) setImageLoaded(true);
-      } catch (e) {}
+      } catch (e) {
+        console.error("Error renderizando cartel:", e);
+      }
     };
 
     render();
@@ -153,7 +152,12 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     <div className="flex flex-col items-center gap-6 w-full">
       <div className="relative border-8 border-muted shadow-2xl bg-neutral-900 overflow-hidden rounded-xl w-full max-w-[400px] aspect-[1080/1350]">
         {backgroundImage ? (
-          <canvas ref={canvasRef} width={TEMPLATE_WIDTH} height={TEMPLATE_HEIGHT} className="w-full h-full object-contain" />
+          <canvas 
+            ref={canvasRef} 
+            width={CANVAS_WIDTH} 
+            height={CANVAS_HEIGHT} 
+            className="w-full h-full object-contain" 
+          />
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-12 text-center space-y-4">
             <ImageIcon className="w-20 h-20 text-muted-foreground/10" />
@@ -161,9 +165,13 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
           </div>
         )}
       </div>
-      <Button onClick={handleExport} disabled={!backgroundImage || !imageLoaded || isExporting} className="w-full h-16 text-xl font-black bg-accent hover:bg-accent/90 shadow-xl uppercase italic tracking-tighter">
+      <Button 
+        onClick={handleExport} 
+        disabled={!backgroundImage || !imageLoaded || isExporting} 
+        className="w-full h-16 text-xl font-black bg-accent hover:bg-accent/90 shadow-xl uppercase italic tracking-tighter"
+      >
         {isExporting ? <Loader2 className="mr-2 animate-spin" /> : <Download className="mr-2" />}
-        EXPORTAR CARTEL
+        {isExporting ? 'EXPORTANDO...' : 'EXPORTAR CARTEL'}
       </Button>
     </div>
   );

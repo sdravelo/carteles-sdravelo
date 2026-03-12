@@ -10,7 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, Library, Upload, BadgeCheck } from 'lucide-react';
+import { Loader2, ImageIcon, Library, Upload } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -72,7 +72,6 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
       const result = await processSeniorImage({ imageDataUri });
       if (result.success && result.data) {
         const d = result.data;
-        form.setValue('category', d.category.toUpperCase());
         form.setValue('rivalName', d.rival.toUpperCase());
         form.setValue('isAway', d.isAway);
         form.setValue('day', d.day.toUpperCase());
@@ -183,45 +182,38 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
             />
 
             <div className="grid grid-cols-2 gap-4">
-              <FormField control={form.control} name="category" render={({ field }) => (
-                <FormItem className="col-span-2">
-                  <FormLabel className="text-[10px] uppercase font-bold">Categoría (Recuadro Blanco)</FormLabel>
-                  <FormControl><Input {...field} placeholder="JUVENIL PRIMERA" className="font-bold" /></FormControl>
-                </FormItem>
-              )} />
-              
               <FormField control={form.control} name="rivalName" render={({ field }) => (
                 <FormItem className="col-span-2">
                   <FormLabel className="text-[10px] uppercase font-bold">Nombre del Rival</FormLabel>
-                  <FormControl><Input {...field} className="font-bold" /></FormControl>
+                  <FormControl><Input {...field} className="font-bold text-lg" placeholder="U.D. COROMOTO" /></FormControl>
                 </FormItem>
               )} />
 
               <div className="col-span-2 grid grid-cols-2 gap-4 border-y py-4 border-dashed">
                  <div className="space-y-2">
-                   <Label className="text-[10px] uppercase font-bold">Logo Ravelo</Label>
+                   <Label className="text-[10px] uppercase font-bold">Escudo Ravelo</Label>
                    <ImageUpload onUpload={(url) => form.setValue('raveloLogo', url as string)} />
                  </div>
                  <div className="space-y-2">
-                   <Label className="text-[10px] uppercase font-bold">Logo Rival</Label>
+                   <Label className="text-[10px] uppercase font-bold">Escudo Rival</Label>
                    <ImageUpload onUpload={(url) => form.setValue('rivalLogo', url as string)} />
                  </div>
               </div>
 
               <FormField control={form.control} name="day" render={({ field }) => (
-                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Día</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Día</FormLabel><FormControl><Input {...field} placeholder="VIERNES" /></FormControl></FormItem>
               )} />
               <FormField control={form.control} name="date" render={({ field }) => (
-                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Fecha</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Fecha</FormLabel><FormControl><Input {...field} placeholder="10 DE OCT." /></FormControl></FormItem>
               )} />
               <FormField control={form.control} name="time" render={({ field }) => (
-                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Hora</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Hora</FormLabel><FormControl><Input {...field} placeholder="20:30" /></FormControl></FormItem>
               )} />
               <FormField control={form.control} name="matchday" render={({ field }) => (
-                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Jornada</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                <FormItem><FormLabel className="text-[10px] uppercase font-bold">Jornada</FormLabel><FormControl><Input {...field} placeholder="J.18" /></FormControl></FormItem>
               )} />
               <FormField control={form.control} name="field" render={({ field }) => (
-                <FormItem className="col-span-2"><FormLabel className="text-[10px] uppercase font-bold">Campo de juego</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                <FormItem className="col-span-2"><FormLabel className="text-[10px] uppercase font-bold">Campo de juego</FormLabel><FormControl><Input {...field} placeholder="RAVELO" /></FormControl></FormItem>
               )} />
             </div>
           </CardContent>

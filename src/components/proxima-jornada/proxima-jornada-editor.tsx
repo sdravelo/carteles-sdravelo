@@ -10,7 +10,6 @@ import { ProximaJornadaPreview } from './proxima-jornada-preview';
 import { Card } from '@/components/ui/card';
 
 const posterSchema = z.object({
-  category: z.string().default(''),
   day: z.string().default(''),
   date: z.string().default(''),
   field: z.string().default('RAVELO'),
@@ -30,7 +29,6 @@ export function ProximaJornadaEditor() {
   const form = useForm<ProximaJornadaFormData>({
     resolver: zodResolver(posterSchema),
     defaultValues: {
-      category: '',
       day: '',
       date: '',
       field: 'RAVELO',
@@ -51,7 +49,7 @@ export function ProximaJornadaEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-black font-headline tracking-tighter text-primary uppercase italic">Próxima Jornada</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto uppercase font-bold text-xs tracking-widest">
-            Genera el cartel del partido. Selecciona un fondo de la galería o sube uno nuevo.
+            Generador oficial con coordenadas fijas 1080x1350. Selecciona una plantilla de la galería.
           </p>
         </header>
         
