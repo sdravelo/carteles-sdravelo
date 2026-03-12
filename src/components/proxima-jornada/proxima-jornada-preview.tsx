@@ -49,30 +49,47 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
   useEffect(() => {
     let isMounted = true;
     const canvas = canvasRef.current;
-    if (!canvas || !backgroundImage) return;
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    // Limpiar siempre antes de empezar
+    ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    if (!backgroundImage) {
+      setImageLoaded(false);
+      return;
+    }
 
     const loadImage = (src: string): Promise<HTMLImageElement | null> => {
       return new Promise((resolve) => {
         const img = new Image();
+        // Importante: anonymous para permitir exportación si el servidor lo permite
         img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
+        img.onerror = (err) => {
+          console.error("Error cargando imagen de fondo:", src, err);
+          resolve(null);
+        };
       });
     };
 
     const render = async () => {
       try {
         const bgImg = await loadImage(backgroundImage);
-        if (!isMounted || !bgImg) return;
+        if (!isMounted) return;
+
+        if (!bgImg) {
+          console.warn("No se pudo cargar la imagen de fondo.");
+          setImageLoaded(false);
+          return;
+        }
 
         // 1. DIBUJAR FONDO (PLANTILLA)
-        ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        // 2. CONSTRUIR FRANJA AMARILLA (Solo si hay datos mínimos)
+        // 2. CONSTRUIR FRANJA AMARILLA
         const topParts = [];
         const day = (data.day || "").trim();
         const date = (data.date || "").trim();
@@ -88,15 +105,12 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         
         const topLine = topParts.join("   ");
 
-        // 3. RENDERIZADO CONDICIONAL (Fase 1: Solo textos con valor real)
-        
-        // Franja Amarilla (Requiere al menos día+fecha o campo)
+        // 3. RENDERIZADO DE TEXTOS
         const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
         if (shouldDrawTopLine && topLine.trim()) {
           drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
         }
 
-        // Nombres de equipos
         if (hasValue(data.raveloName)) {
            drawCenteredText(ctx, data.raveloName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
         }
@@ -105,14 +119,13 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
            drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
         }
 
-        // Hora (Caja Azul)
         if (hasValue(data.time)) {
           drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
         }
 
         if (isMounted) setImageLoaded(true);
       } catch (e) {
-        console.error("Error renderizando cartel:", e);
+        console.error("Error en renderizado de preview:", e);
       }
     };
 
@@ -125,11 +138,15 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     if (!canvas || !backgroundImage) return;
     setIsExporting(true);
     try {
+      // Intentar exportar. Puede fallar si la imagen de la galería no tiene CORS
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const link = document.createElement('a');
       link.download = `proxima-jornada-${Date.now()}.jpg`;
       link.href = dataUrl;
       link.click();
+    } catch (e) {
+      console.error("Fallo al exportar cartel (posible restricción CORS):", e);
+      alert("Error al exportar: La imagen de fondo tiene restricciones de seguridad. Prueba a subirla directamente en lugar de usar la galería.");
     } finally {
       setIsExporting(false);
     }
