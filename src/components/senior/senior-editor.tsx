@@ -1,14 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { SeniorForm } from './senior-form';
 import { SeniorPreview } from './senior-preview';
 import { Card } from '@/components/ui/card';
+import { useFirebase } from '@/firebase';
+import { ref, getDownloadURL } from 'firebase/storage';
 
 const seniorSchema = z.object({
+  seniorType: z.enum(['Juvenil', 'Regional']).default('Juvenil'),
+  templateSource: z.enum(['saved', 'new']).default('saved'),
   category: z.string().default(''),
   day: z.string().default(''),
   date: z.string().default(''),
@@ -25,10 +29,14 @@ export type SeniorFormData = z.infer<typeof seniorSchema>;
 
 export function SeniorEditor() {
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
+  const [isLoadingTemplate, setIsLoadingTemplate] = useState(false);
+  const { storage } = useFirebase();
 
   const form = useForm<SeniorFormData>({
     resolver: zodResolver(seniorSchema),
     defaultValues: {
+      seniorType: 'Juvenil',
+      templateSource: 'saved',
       category: '',
       day: '',
       date: '',
@@ -42,6 +50,31 @@ export function SeniorEditor() {
     },
   });
 
+  const seniorType = form.watch('seniorType');
+  const templateSource = form.watch('templateSource');
+
+  useEffect(() => {
+    if (templateSource === 'saved' && storage) {
+      setIsLoadingTemplate(true);
+      const fileName = seniorType === 'Juvenil' ? 'senior-juvenil.jpg' : 'senior-regional.jpg';
+      const templateRef = ref(storage, `templates/${fileName}`);
+      
+      getDownloadURL(templateRef)
+        .then((url) => {
+          setBackgroundImage(url);
+        })
+        .catch(() => {
+          // Si no existe, no ponemos nada y el usuario verá el placeholder
+          setBackgroundImage(null);
+        })
+        .finally(() => {
+          setIsLoadingTemplate(false);
+        });
+    } else if (templateSource === 'new') {
+      setBackgroundImage(null);
+    }
+  }, [seniorType, templateSource, storage]);
+
   const formData = form.watch();
 
   return (
@@ -50,7 +83,7 @@ export function SeniorEditor() {
         <header className="mb-10 text-center">
           <h1 className="text-4xl font-bold font-headline tracking-tight text-primary uppercase">Cartel Senior</h1>
           <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
-            Unifica Regional y Juvenil. Sube la captura de la federación para rellenar los datos automáticamente.
+            Unifica Regional y Juvenil. Gestiona tus plantillas guardadas o sube nuevas para tus partidos.
           </p>
         </header>
         
@@ -66,10 +99,17 @@ export function SeniorEditor() {
                 Vista previa del cartel
               </h2>
               <Card className="p-4 md:p-8 bg-card border-2 border-primary/10 shadow-xl min-h-[600px] flex items-center justify-center relative overflow-hidden">
-                <SeniorPreview 
-                  data={formData} 
-                  backgroundImage={backgroundImage} 
-                />
+                {isLoadingTemplate ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-sm text-muted-foreground">Cargando plantilla guardada...</p>
+                  </div>
+                ) : (
+                  <SeniorPreview 
+                    data={formData} 
+                    backgroundImage={backgroundImage} 
+                  />
+                )}
               </Card>
             </section>
           </div>
