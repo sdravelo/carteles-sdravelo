@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
@@ -14,14 +13,12 @@ interface ProximaJornadaPreviewProps {
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
-// COORDENADAS FIJAS EXACTAS
+// COORDENADAS FIJAS FASE 1
 const COORDS = {
-  TOP_LINE: { x: 540, y: 360 },
-  TIME: { x: 310, y: 690 },
-  LEFT_BADGE: { x: 245, y: 500, w: 170, h: 170 },
-  LEFT_NAME: { x: 245, y: 650 },
-  RIGHT_BADGE: { x: 835, y: 650, w: 170, h: 170 },
-  RIGHT_NAME: { x: 835, y: 865 },
+  TOP: { x: 540, y: 360 },
+  TIME: { x: 310, y: 790 },
+  LEFT_NAME: { x: 245, y: 640 },
+  RIGHT_NAME: { x: 835, y: 885 },
 };
 
 const FONTS = {
@@ -39,11 +36,6 @@ function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number
   ctx.fillText(String(text).trim().toUpperCase(), x, y);
 }
 
-function drawCenteredImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number) {
-  if (!img) return;
-  ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
-}
-
 export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -56,9 +48,8 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const loadImage = (src: string | null): Promise<HTMLImageElement | null> => {
+    const loadImage = (src: string): Promise<HTMLImageElement | null> => {
       return new Promise((resolve) => {
-        if (!src) return resolve(null);
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.src = src;
@@ -69,13 +60,7 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
 
     const render = async () => {
       try {
-        // Carga de todos los recursos necesarios
-        const [bgImg, raveloBadge, rivalBadge] = await Promise.all([
-          loadImage(backgroundImage),
-          loadImage(data.raveloLogo),
-          loadImage(data.rivalLogo)
-        ]);
-
+        const bgImg = await loadImage(backgroundImage);
         if (!isMounted || !bgImg) return;
 
         // 1. DIBUJAR FONDO (PLANTILLA)
@@ -84,43 +69,38 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
 
         // 2. CONSTRUIR FRANJA AMARILLA
         const topParts = [];
-        if (data.day && data.date) topParts.push(`${data.day} ${data.date}`);
-        else if (data.day) topParts.push(data.day);
-        else if (data.date) topParts.push(data.date);
-        if (data.field) topParts.push(data.field);
-        if (data.matchday) topParts.push(data.matchday);
+        const day = (data.day || "").trim();
+        const date = (data.date || "").trim();
+        const field = (data.field || "").trim();
+        const matchday = (data.matchday || "").trim();
+
+        if (day && date) topParts.push(`${day} ${date}`);
+        else if (day) topParts.push(day);
+        else if (date) topParts.push(date);
+        
+        if (field) topParts.push(field);
+        if (matchday) topParts.push(matchday);
         
         const topLine = topParts.join("   ");
+
+        // 3. RENDERIZADO DE TEXTOS FASE 1
+        
+        // Franja Amarilla
         if (topLine.trim()) {
-          drawCenteredText(ctx, topLine, COORDS.TOP_LINE.x, COORDS.TOP_LINE.y, FONTS.TOP, "#111111");
+          drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
         }
 
-        // 3. HORA EN RECUADRO AZUL
+        // Nombre Ravelo (Fijo Izquierda Fase 1)
+        drawCenteredText(ctx, "S.D. RAVELO", COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
+
+        // Hora (Caja Azul)
         if (data.time && data.time.trim()) {
           drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
         }
 
-        // 4. LÓGICA DE LOCAL / VISITANTE
-        const raveloName = "S.D. RAVELO";
-        const leftBadge = data.isAway ? rivalBadge : raveloBadge;
-        const rightBadge = data.isAway ? raveloBadge : rivalBadge;
-        const leftName = data.isAway ? data.rivalName : raveloName;
-        const rightName = data.isAway ? raveloName : data.rivalName;
-
-        // DIBUJAR LADO IZQUIERDO
-        if (leftBadge) {
-          drawCenteredImage(ctx, leftBadge, COORDS.LEFT_BADGE.x, COORDS.LEFT_BADGE.y, COORDS.LEFT_BADGE.w, COORDS.LEFT_BADGE.h);
-        }
-        if (leftName) {
-          drawCenteredText(ctx, leftName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
-        }
-
-        // DIBUJAR LADO DERECHO
-        if (rightBadge) {
-          drawCenteredImage(ctx, rightBadge, COORDS.RIGHT_BADGE.x, COORDS.RIGHT_BADGE.y, COORDS.RIGHT_BADGE.w, COORDS.RIGHT_BADGE.h);
-        }
-        if (rightName) {
-          drawCenteredText(ctx, rightName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
+        // Nombre Rival (Fijo Derecha Fase 1)
+        if (data.rivalName && data.rivalName.trim()) {
+          drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
         }
 
         if (isMounted) setImageLoaded(true);
