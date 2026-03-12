@@ -67,7 +67,7 @@ export function SeniorEditor() {
           setBackgroundImage(url);
         })
         .catch((error) => {
-          console.error("Error loading template:", error);
+          console.warn("Template not found in storage:", error);
           setBackgroundImage(null);
           toast({
             title: "Plantilla no encontrada",
@@ -79,7 +79,9 @@ export function SeniorEditor() {
           setIsLoadingTemplate(false);
         });
     } else if (templateSource === 'new') {
-      setBackgroundImage(null);
+      // We don't clear the background image here immediately to avoid flickering 
+      // when switching if the user has already uploaded one.
+      // Instead, we let the SeniorForm handle the upload and setBackgroundImage.
     }
   }, [seniorType, templateSource, storage, toast]);
 

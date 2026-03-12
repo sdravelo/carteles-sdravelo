@@ -14,7 +14,7 @@ interface SeniorPreviewProps {
 const TEMPLATE_WIDTH = 1080;
 const TEMPLATE_HEIGHT = 1350;
 
-// SISTEMA DE ZONES SEGÚN REQUERIMIENTO DEL USUARIO
+// SISTEMA DE ZONAS
 const ZONES = {
   TOP_BAR: { x: 540, y: 345, maxWidth: 980 },
   LEFT_BADGE: { x: 260, y: 470, size: 150 },
@@ -63,12 +63,12 @@ function splitCategory(category: string): string[] {
   return [cleaned];
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "'PT Sans', sans-serif") {
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 18, fontFamily = "Arial Black, Impact, sans-serif") {
   let size = startSize;
-  ctx.font = `900 ${size}px ${fontFamily}`;
+  ctx.font = `bold ${size}px ${fontFamily}`;
   while (size > minSize && ctx.measureText(String(text)).width > maxWidth) {
     size--;
-    ctx.font = `900 ${size}px ${fontFamily}`;
+    ctx.font = `bold ${size}px ${fontFamily}`;
   }
   return size;
 }
@@ -78,133 +78,131 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  const drawCenteredText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string) => {
-    if (!text) return;
-    ctx.font = font;
-    ctx.fillStyle = color;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text.toUpperCase(), x, y);
-  };
-
-  const drawCenteredImage = (ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) => {
-    ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
-  };
-
-  const loadImage = (src: string): Promise<HTMLImageElement> => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.src = src;
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-    });
-  };
-
-  const drawCanvas = useCallback(async () => {
+  useEffect(() => {
+    let isMounted = true;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !backgroundImage) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+    const drawCenteredText = (text: string, x: number, y: number, font: string, color: string) => {
+      if (!text) return;
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text.toUpperCase(), x, y);
+    };
 
-    if (!backgroundImage) {
-      setImageLoaded(false);
-      return;
-    }
+    const drawCenteredImage = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => {
+      ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+    };
 
-    try {
-      const bgImg = await loadImage(backgroundImage);
-      ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
-
-      // 1. FRANJA AMARILLA
-      const topParts = [];
-      const day = cleanText(data.day);
-      const date = cleanText(data.date);
-      const field = cleanText(data.field);
-      const matchday = cleanText(data.matchday);
-
-      if (day && date) topParts.push(`${day} ${date}`);
-      else if (day) topParts.push(day);
-      else if (date) topParts.push(date);
-
-      if (field) topParts.push(field);
-      if (matchday) topParts.push(matchday);
-
-      if (topParts.length > 0) {
-        const topLine = topParts.join("   ");
-        const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 48);
-        drawCenteredText(ctx, topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
-      }
-
-      // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO AL RECUADRO
-      const catLines = splitCategory(data.category);
-      if (catLines.length > 0) {
-        const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2; // 810
-        const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2; // 470
-        const categoryFontFamily = "Arial Black, Impact, sans-serif";
-        const categoryColor = "#1a1a1a";
-        const baseSize = 42;
-
-        // Bajamos el texto para que quede perfectamente equilibrado visualmente
-        // line1 y = 460 (un poco más abajo que 450)
-        // line2 y = 520 (un poco más abajo que 510)
-        if (catLines.length === 1) {
-          const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-          drawCenteredText(ctx, catLines[0], centerX, centerY + 15, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
-        } else {
-          const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-          const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-          
-          drawCenteredText(ctx, catLines[0], centerX, 460, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-          drawCenteredText(ctx, catLines[1], centerX, 520, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+    const loadImage = (src: string): Promise<HTMLImageElement> => {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        if (src.startsWith('http')) {
+          img.crossOrigin = "anonymous";
         }
+        img.src = src;
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+      });
+    };
+
+    const render = async () => {
+      try {
+        ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+        
+        const bgImg = await loadImage(backgroundImage);
+        if (!isMounted) return;
+        ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
+
+        // 1. FRANJA AMARILLA
+        const topParts = [];
+        const day = cleanText(data.day);
+        const date = cleanText(data.date);
+        const field = cleanText(data.field);
+        const matchday = cleanText(data.matchday);
+
+        if (day && date) topParts.push(`${day} ${date}`);
+        else if (day) topParts.push(day);
+        else if (date) topParts.push(date);
+        if (field) topParts.push(field);
+        if (matchday) topParts.push(matchday);
+
+        if (topParts.length > 0) {
+          const topLine = topParts.join("   ");
+          const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 48, 18, "'PT Sans', sans-serif");
+          drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
+        }
+
+        // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO
+        const catLines = splitCategory(data.category);
+        if (catLines.length > 0) {
+          const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2; // 810
+          const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2; // 470
+          const categoryFontFamily = "Arial Black, Impact, sans-serif";
+          const categoryColor = "#1a1a1a";
+          const baseSize = 42;
+
+          if (catLines.length === 1) {
+            const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
+            drawCenteredText(catLines[0], centerX, centerY, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+          } else {
+            const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
+            const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
+            
+            // Bajamos el texto un poco más para que quede perfectamente centrado visualmente
+            drawCenteredText(catLines[0], centerX, 475, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[1], centerX, 535, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+          }
+        }
+
+        // 3. HORA
+        const time = cleanText(data.time);
+        if (time) {
+          const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
+          drawCenteredText(timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "900 34px 'PT Sans', sans-serif", "#ffffff");
+        }
+
+        // 4. LOGOS Y NOMBRES
+        const leftLogoSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
+        const rightLogoSrc = data.isAway ? data.raveloLogo : data.rivalLogo;
+        
+        const raveloBaseName = "S.D. RAVELO";
+        const rivalName = cleanTeamName(data.rivalName);
+
+        const leftName = data.isAway ? rivalName : (rivalName ? raveloBaseName : "");
+        const rightName = data.isAway ? (rivalName ? raveloBaseName : "") : rivalName;
+
+        if (leftLogoSrc) {
+          try {
+            const img = await loadImage(leftLogoSrc);
+            drawCenteredImage(img, ZONES.LEFT_BADGE.x, ZONES.LEFT_BADGE.y, ZONES.LEFT_BADGE.size, ZONES.LEFT_BADGE.size);
+          } catch (e) {}
+        }
+        if (rightLogoSrc) {
+          try {
+            const img = await loadImage(rightLogoSrc);
+            drawCenteredImage(img, ZONES.RIGHT_BADGE.x, ZONES.RIGHT_BADGE.y, ZONES.RIGHT_BADGE.size, ZONES.RIGHT_BADGE.size);
+          } catch (e) {}
+        }
+
+        if (leftName) drawCenteredText(leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
+        if (rightName) drawCenteredText(rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
+
+        if (isMounted) setImageLoaded(true);
+      } catch (err) {
+        console.error("Error renderizando cartel:", err);
+        if (isMounted) setImageLoaded(false);
       }
+    };
 
-      // 3. HORA
-      const time = cleanText(data.time);
-      if (time) {
-        const timeText = time.toUpperCase().includes("H") ? time.toUpperCase() : `${time.toUpperCase()} H`;
-        drawCenteredText(ctx, timeText, ZONES.TIME_BOX.x, ZONES.TIME_BOX.y, "900 34px 'PT Sans', sans-serif", "#ffffff");
-      }
+    render();
 
-      // 4. LOGOS Y NOMBRES
-      const leftLogoSrc = data.isAway ? data.rivalLogo : data.raveloLogo;
-      const rightLogoSrc = data.isAway ? data.raveloLogo : data.rivalLogo;
-      
-      const raveloBaseName = "S.D. RAVELO";
-      const rivalName = cleanTeamName(data.rivalName);
-
-      const leftName = data.isAway ? rivalName : (rivalName ? raveloBaseName : "");
-      const rightName = data.isAway ? (rivalName ? raveloBaseName : "") : rivalName;
-
-      if (leftLogoSrc) {
-        try {
-          const img = await loadImage(leftLogoSrc);
-          drawCenteredImage(ctx, img, ZONES.LEFT_BADGE.x, ZONES.LEFT_BADGE.y, ZONES.LEFT_BADGE.size, ZONES.LEFT_BADGE.size);
-        } catch (e) {}
-      }
-      if (rightLogoSrc) {
-        try {
-          const img = await loadImage(rightLogoSrc);
-          drawCenteredImage(ctx, img, ZONES.RIGHT_BADGE.x, ZONES.RIGHT_BADGE.y, ZONES.RIGHT_BADGE.size, ZONES.RIGHT_BADGE.size);
-        } catch (e) {}
-      }
-
-      if (leftName) drawCenteredText(ctx, leftName, ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
-      if (rightName) drawCenteredText(ctx, rightName, ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y, "900 28px 'PT Sans', sans-serif", "#000000");
-
-      setImageLoaded(true);
-    } catch (err) {
-      console.error("Error dibujando canvas:", err);
-      setImageLoaded(false);
-    }
+    return () => { isMounted = false; };
   }, [backgroundImage, data]);
-
-  useEffect(() => {
-    drawCanvas();
-  }, [drawCanvas]);
 
   const handleExport = () => {
     const canvas = canvasRef.current;
@@ -229,7 +227,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
-            <p className="text-sm text-muted-foreground font-medium">Sube la plantilla Senior para activar la previsualización</p>
+            <p className="text-sm text-muted-foreground font-medium">Carga o sube una plantilla para empezar</p>
           </div>
         )}
       </div>
