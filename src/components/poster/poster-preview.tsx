@@ -113,13 +113,17 @@ export function PosterPreview({ data, backgroundImage, posterType }: PosterPrevi
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const loadImage = (src: string): Promise<HTMLImageElement> => {
+    const loadImage = (src: string | null | undefined): Promise<HTMLImageElement> => {
       return new Promise((resolve, reject) => {
+        if (!src) {
+          reject(new Error("Image source is empty"));
+          return;
+        }
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = reject;
+        img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
       });
     };
 
@@ -133,17 +137,17 @@ export function PosterPreview({ data, backgroundImage, posterType }: PosterPrevi
 
         // TOP BAR
         const topParts = [];
-        if (data.day && data.date) topParts.push(`${data.day} ${data.date}`);
-        else if (data.day) topParts.push(data.day);
-        else if (data.date) topParts.push(data.date);
-        if (data.field) topParts.push(data.field);
-        if (data.matchday) topParts.push(data.matchday);
+        if (data.day && data.day.trim()) topParts.push(data.day.trim());
+        if (data.date && data.date.trim()) topParts.push(data.date.trim());
+        if (data.field && data.field.trim()) topParts.push(data.field.trim());
+        if (data.matchday && data.matchday.trim()) topParts.push(data.matchday.trim());
         
         if (topParts.length > 0) {
           const topLine = topParts.join("   ").toUpperCase();
           ctx.font = "900 32px 'PT Sans', sans-serif";
           ctx.fillStyle = "#000000";
           ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
           ctx.fillText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y);
         }
 
@@ -157,24 +161,35 @@ export function PosterPreview({ data, backgroundImage, posterType }: PosterPrevi
         const leftName = data.isAway ? data.rivalName : (data.rivalName ? raveloName : "");
         const rightName = data.isAway ? (data.rivalName ? raveloName : "") : data.rivalName;
 
+        // Cargar logos de forma independiente para evitar bloqueos totales
         if (leftLogoSrc) {
-          const img = await loadImage(leftLogoSrc);
-          ctx.drawImage(img, ZONES.LEFT_BADGE.x - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.y - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.size, ZONES.LEFT_BADGE.size);
+          try {
+            const img = await loadImage(leftLogoSrc);
+            ctx.drawImage(img, ZONES.LEFT_BADGE.x - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.y - ZONES.LEFT_BADGE.size/2, ZONES.LEFT_BADGE.size, ZONES.LEFT_BADGE.size);
+          } catch (e) {
+            console.warn("Failed to load left logo:", e);
+          }
         }
+        
         if (rightLogoSrc) {
-          const img = await loadImage(rightLogoSrc);
-          ctx.drawImage(img, ZONES.RIGHT_BADGE.x - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.y - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.size, ZONES.RIGHT_BADGE.size);
+          try {
+            const img = await loadImage(rightLogoSrc);
+            ctx.drawImage(img, ZONES.RIGHT_BADGE.x - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.y - ZONES.RIGHT_BADGE.size/2, ZONES.RIGHT_BADGE.size, ZONES.RIGHT_BADGE.size);
+          } catch (e) {
+            console.warn("Failed to load right logo:", e);
+          }
         }
 
         ctx.font = "900 28px 'PT Sans', sans-serif";
         ctx.fillStyle = "#000000";
         ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         if (leftName) ctx.fillText(leftName.toUpperCase(), ZONES.LEFT_NAME.x, ZONES.LEFT_NAME.y);
         if (rightName) ctx.fillText(rightName.toUpperCase(), ZONES.RIGHT_NAME.x, ZONES.RIGHT_NAME.y);
 
         if (isMounted) setImageLoaded(true);
-      } catch (e) {
-        console.error("Render error:", e);
+      } catch (e: any) {
+        console.error("Render error detail:", e?.message || e);
       }
     };
 
@@ -192,6 +207,8 @@ export function PosterPreview({ data, backgroundImage, posterType }: PosterPrevi
       link.download = `cartel-${posterType}-${Date.now()}.jpg`;
       link.href = dataUrl;
       link.click();
+    } catch (e) {
+      console.error("Export error:", e);
     } finally {
       setIsExporting(false);
     }
