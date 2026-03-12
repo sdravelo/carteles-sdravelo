@@ -14,20 +14,17 @@ import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useFirebase } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 interface SeniorFormProps {
-  setBackgroundImage: (url: string | null) => void;
+  onUploadTemplate: (file: File) => Promise<void>;
+  isUploading: boolean;
 }
 
-export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
+export function SeniorForm({ onUploadTemplate, isUploading }: SeniorFormProps) {
   const form = useFormContext<SeniorFormData>();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const { storage } = useFirebase();
 
   const seniorType = form.watch('seniorType');
   const templateSource = form.watch('templateSource');
@@ -67,35 +64,10 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
     };
   };
 
-  const handleNewTemplateUpload = async (url: string | null | string[]) => {
-    if (!url || typeof url !== 'string' || !storage) {
-      setBackgroundImage(null);
-      return;
-    }
-
-    setBackgroundImage(url);
-    setIsUploading(true);
-
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const fileName = seniorType === 'Juvenil' ? 'senior-juvenil.jpg' : 'senior-regional.jpg';
-      const storageRef = ref(storage, `templates/${fileName}`);
-      
-      await uploadBytes(storageRef, blob);
-      toast({
-        title: 'Plantilla Guardada',
-        description: `La plantilla ${seniorType} ha sido actualizada en el servidor.`,
-      });
-    } catch (error) {
-      console.error('Error uploading template:', error);
-      toast({
-        title: 'Error al Guardar',
-        description: 'No se pudo guardar la plantilla en el servidor.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsUploading(false);
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      onUploadTemplate(file);
     }
   };
 
@@ -117,19 +89,19 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
                     <RadioGroup
                       onValueChange={field.onChange}
                       defaultValue={field.value}
-                      className="flex flex-col space-y-1"
+                      className="flex gap-4"
                     >
                       <FormItem className="flex items-center space-x-3 space-y-0">
                         <FormControl>
                           <RadioGroupItem value="Juvenil" />
                         </FormControl>
-                        <FormLabel className="font-normal">Juvenil</FormLabel>
+                        <FormLabel className="font-normal cursor-pointer">Juvenil</FormLabel>
                       </FormItem>
                       <FormItem className="flex items-center space-x-3 space-y-0">
                         <FormControl>
                           <RadioGroupItem value="Regional" />
                         </FormControl>
-                        <FormLabel className="font-normal">Regional</FormLabel>
+                        <FormLabel className="font-normal cursor-pointer">Regional</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -181,10 +153,17 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
             />
 
             {templateSource === 'new' && (
-              <div className="pt-4 border-t">
-                <ImageUpload onUpload={handleNewTemplateUpload} />
+              <div className="pt-4 border-t space-y-3">
+                <Label className="text-sm font-medium">Selecciona la nueva imagen de fondo</Label>
+                <Input 
+                  type="file" 
+                  accept="image/*" 
+                  onChange={handleFileChange} 
+                  disabled={isUploading}
+                  className="cursor-pointer"
+                />
                 {isUploading && (
-                  <div className="flex items-center gap-2 mt-2 text-xs text-primary animate-pulse">
+                  <div className="flex items-center gap-2 text-xs text-primary animate-pulse">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     Guardando plantilla en el servidor...
                   </div>
@@ -202,6 +181,7 @@ export function SeniorForm({ setBackgroundImage }: SeniorFormProps) {
         </h2>
         <Card>
           <CardContent className="pt-6 space-y-4">
+            <Label className="text-sm font-medium">Captura de pantalla de la federación</Label>
             <Input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
             <Button onClick={handleAIProcess} disabled={isProcessing || !imageFile} className="w-full bg-accent hover:bg-accent/90">
               {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImageIcon className="mr-2 h-4 w-4" />}

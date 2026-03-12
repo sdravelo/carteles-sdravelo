@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { SeniorFormData } from './senior-editor';
 import { Button } from '@/components/ui/button';
 import { Download, Loader2, ImageIcon } from 'lucide-react';
@@ -101,21 +100,23 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
     const loadImage = (src: string): Promise<HTMLImageElement> => {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        if (src.startsWith('http')) {
-          img.crossOrigin = "anonymous";
-        }
+        img.crossOrigin = "anonymous";
         img.src = src;
         img.onload = () => resolve(img);
-        img.onerror = reject;
+        img.onerror = (err) => {
+          console.error("Error cargando imagen:", src, err);
+          reject(err);
+        };
       });
     };
 
     const render = async () => {
       try {
-        ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
-        
+        console.log("Renderizando con imagen:", backgroundImage);
         const bgImg = await loadImage(backgroundImage);
         if (!isMounted) return;
+
+        ctx.clearRect(0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
         ctx.drawImage(bgImg, 0, 0, TEMPLATE_WIDTH, TEMPLATE_HEIGHT);
 
         // 1. FRANJA AMARILLA
@@ -133,29 +134,29 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
 
         if (topParts.length > 0) {
           const topLine = topParts.join("   ");
-          const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 48, 18, "'PT Sans', sans-serif");
+          const topFontSize = fitText(ctx, topLine.toUpperCase(), ZONES.TOP_BAR.maxWidth, 42, 18, "'PT Sans', sans-serif");
           drawCenteredText(topLine, ZONES.TOP_BAR.x, ZONES.TOP_BAR.y, `900 ${topFontSize}px 'PT Sans', sans-serif`, "#000000");
         }
 
         // 2. CATEGORÍA (RECUADRO BLANCO) - CENTRADO RELATIVO
         const catLines = splitCategory(data.category);
         if (catLines.length > 0) {
-          const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2; // 810
-          const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2; // 470
+          const centerX = CATEGORY_BOX.x + CATEGORY_BOX.width / 2;
+          const centerY = CATEGORY_BOX.y + CATEGORY_BOX.height / 2;
           const categoryFontFamily = "Arial Black, Impact, sans-serif";
           const categoryColor = "#1a1a1a";
           const baseSize = 42;
 
           if (catLines.length === 1) {
             const fontSize = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
-            drawCenteredText(catLines[0], centerX, centerY, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[0], centerX, centerY + 10, `bold ${fontSize}px ${categoryFontFamily}`, categoryColor);
           } else {
             const fontSize1 = fitText(ctx, catLines[0], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
             const fontSize2 = fitText(ctx, catLines[1], CATEGORY_BOX.width - 20, baseSize, 20, categoryFontFamily);
             
-            // Bajamos el texto un poco más para que quede perfectamente centrado visualmente
-            drawCenteredText(catLines[0], centerX, 475, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
-            drawCenteredText(catLines[1], centerX, 535, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
+            // Bajado un poco más para centrado visual perfecto (485 y 545)
+            drawCenteredText(catLines[0], centerX, 485, `bold ${fontSize1}px ${categoryFontFamily}`, categoryColor);
+            drawCenteredText(catLines[1], centerX, 545, `bold ${fontSize2}px ${categoryFontFamily}`, categoryColor);
           }
         }
 
@@ -227,7 +228,7 @@ export function SeniorPreview({ data, backgroundImage }: SeniorPreviewProps) {
         ) : (
           <div className="flex flex-col items-center justify-center h-full p-8 text-center space-y-4">
             <ImageIcon className="w-16 h-16 text-muted-foreground/20" />
-            <p className="text-sm text-muted-foreground font-medium">Carga o sube una plantilla para empezar</p>
+            <p className="text-sm text-muted-foreground font-medium">No hay imagen de fondo cargada</p>
           </div>
         )}
       </div>
