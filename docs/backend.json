@@ -1,270 +1,61 @@
 {
   "entities": {
+    "Template": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Template",
+      "type": "object",
+      "description": "Represents a poster template or background image stored in the global gallery.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the template."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the template."
+        },
+        "url": {
+          "type": "string",
+          "description": "The URL of the template image stored in Storage.",
+          "format": "uri"
+        },
+        "category": {
+          "type": "string",
+          "description": "The category the template belongs to (e.g., 'resultados', 'futbol-base')."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of the last update.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "url",
+        "category"
+      ]
+    },
     "PosterType": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "PosterType",
       "type": "object",
-      "description": "Defines the distinct categories of football posters (e.g., Regional, Juvenil, Fútbol Base), each with specific data input expectations.",
+      "description": "Defines the distinct categories of football posters.",
       "properties": {
         "id": {
-          "type": "string",
-          "description": "Unique identifier for the PosterType entity."
+          "type": "string"
         },
         "name": {
-          "type": "string",
-          "description": "The human-readable name of the poster type (e.g., 'Regional', 'Juvenil', 'Fútbol Base')."
+          "type": "string"
         },
         "description": {
-          "type": "string",
-          "description": "A brief explanation of the purpose or context for this poster type."
-        },
-        "expectedMatchDataFields": {
-          "type": "array",
-          "description": "An array of field names (strings) that are typically expected or required when providing MatchData for this poster type. Used for UI guidance and validation.",
-          "items": {
-            "type": "string"
-          }
+          "type": "string"
         }
       },
       "required": [
         "id",
         "name",
         "description"
-      ]
-    },
-    "MatchData": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "MatchData",
-      "type": "object",
-      "description": "Stores the specific details of a football match, either manually entered or extracted from a PDF, tailored for a particular poster type.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the MatchData entity."
-        },
-        "posterTypeId": {
-          "type": "string",
-          "description": "Reference to the PosterType entity this match data is intended for. (Relationship: PosterType 1:N MatchData)"
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who provided this match data. (Relationship: User 1:N MatchData)"
-        },
-        "homeTeamName": {
-          "type": "string",
-          "description": "The name of the home team participating in the match."
-        },
-        "awayTeamName": {
-          "type": "string",
-          "description": "The name of the away team participating in the match."
-        },
-        "matchDate": {
-          "type": "string",
-          "description": "The date of the match.",
-          "format": "date-time"
-        },
-        "matchTime": {
-          "type": "string",
-          "description": "The scheduled time of the match (e.g., '18:00')."
-        },
-        "location": {
-          "type": "string",
-          "description": "The venue or location where the match will take place."
-        },
-        "competitionName": {
-          "type": "string",
-          "description": "The name of the competition, league, or tournament the match belongs to."
-        },
-        "category": {
-          "type": "string",
-          "description": "The age category or division of the match (e.g., 'Senior', 'Cadete', 'Infantil', 'Benjamín'). Relevant for 'Juvenil' and 'Fútbol Base' poster types."
-        },
-        "subCategory": {
-          "type": "string",
-          "description": "Further classification or group within a category (e.g., 'Grupo 1', 'Fase Ascenso'). Relevant for 'Juvenil' and 'Fútbol Base' poster types."
-        },
-        "rawPdfContent": {
-          "type": "string",
-          "description": "Optional. The raw text content extracted from the uploaded PDF document, stored for auditing or re-processing purposes."
-        },
-        "extractedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the match data was last extracted from a PDF or manually entered.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "posterTypeId",
-        "userId",
-        "homeTeamName",
-        "awayTeamName",
-        "matchDate",
-        "matchTime",
-        "location",
-        "competitionName",
-        "extractedAt"
-      ]
-    },
-    "BackgroundImage": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "BackgroundImage",
-      "type": "object",
-      "description": "Manages information about background images uploaded by users, which can be used for generating posters.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the BackgroundImage entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who uploaded this background image. (Relationship: User 1:N BackgroundImage)"
-        },
-        "fileName": {
-          "type": "string",
-          "description": "The original file name of the uploaded background image."
-        },
-        "url": {
-          "type": "string",
-          "description": "The URL or path where the background image file is stored.",
-          "format": "uri"
-        },
-        "uploadedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the background image was uploaded.",
-          "format": "date-time"
-        },
-        "posterTypeIds": {
-          "type": "array",
-          "description": "References to the PosterType entities that this background image is suitable for or primarily associated with. (Relationship: PosterType N:N BackgroundImage)",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "fileName",
-        "url",
-        "uploadedAt"
-      ]
-    },
-    "Sponsor": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Sponsor",
-      "type": "object",
-      "description": "Stores details about sponsor logos uploaded by users to be displayed on posters.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Sponsor entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who uploaded this sponsor logo. (Relationship: User 1:N Sponsor)"
-        },
-        "name": {
-          "type": "string",
-          "description": "The name of the sponsor (e.g., 'Coca-Cola', 'Nike')."
-        },
-        "logoFileName": {
-          "type": "string",
-          "description": "The original file name of the uploaded sponsor logo."
-        },
-        "logoUrl": {
-          "type": "string",
-          "description": "The URL or path where the sponsor logo image file is stored.",
-          "format": "uri"
-        },
-        "uploadedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the sponsor logo was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "name",
-        "logoFileName",
-        "logoUrl",
-        "uploadedAt"
-      ]
-    },
-    "GeneratedPoster": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "GeneratedPoster",
-      "type": "object",
-      "description": "Represents a fully generated football poster, linking all the input components and storing the final output.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the GeneratedPoster entity."
-        },
-        "userId": {
-          "type": "string",
-          "description": "Reference to the User who generated this poster. (Relationship: User 1:N GeneratedPoster)"
-        },
-        "posterTypeId": {
-          "type": "string",
-          "description": "Reference to the PosterType entity that this poster was generated from. (Relationship: PosterType 1:N GeneratedPoster)"
-        },
-        "matchDataId": {
-          "type": "string",
-          "description": "Reference to the MatchData entity that provided the content for this poster. (Relationship: MatchData 1:N GeneratedPoster)"
-        },
-        "backgroundImageId": {
-          "type": "string",
-          "description": "Reference to the BackgroundImage entity used as the background for this poster. (Relationship: BackgroundImage 1:N GeneratedPoster)"
-        },
-        "sponsorIds": {
-          "type": "array",
-          "description": "References to the Sponsor entities whose logos are displayed on this poster. (Relationship: Sponsor N:N GeneratedPoster)",
-          "items": {
-            "type": "string"
-          }
-        },
-        "title": {
-          "type": "string",
-          "description": "A user-defined or system-generated title for the generated poster, for easy identification."
-        },
-        "generatedImageUrl": {
-          "type": "string",
-          "description": "The URL or path to the final generated poster image file.",
-          "format": "uri"
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the poster was initially generated.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when the poster was last updated or modified.",
-          "format": "date-time"
-        },
-        "status": {
-          "type": "string",
-          "description": "The current status of the generated poster (e.g., 'draft', 'published', 'archived').",
-          "format": "enum",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "userId",
-        "posterTypeId",
-        "matchDataId",
-        "backgroundImageId",
-        "sponsorIds",
-        "title",
-        "generatedImageUrl",
-        "createdAt",
-        "updatedAt",
-        "status"
       ]
     }
   },
@@ -277,102 +68,37 @@
   "firestore": {
     "structure": [
       {
+        "path": "/templates/{templateId}",
+        "definition": {
+          "entityName": "Template",
+          "schema": {
+            "$ref": "#/backend/entities/Template"
+          },
+          "description": "Global collection for storing poster templates. Accessible by all users.",
+          "params": [
+            {
+              "name": "templateId",
+              "description": "Unique identifier for a specific template."
+            }
+          ]
+        }
+      },
+      {
         "path": "/posterTypes/{posterTypeId}",
         "definition": {
           "entityName": "PosterType",
           "schema": {
             "$ref": "#/backend/entities/PosterType"
           },
-          "description": "Global collection for defining different poster types. Intended for public read access by all users and admin-only write access. No user-specific authorization needed.",
+          "description": "Global collection for defining different poster types.",
           "params": [
             {
               "name": "posterTypeId",
-              "description": "Unique identifier for a specific poster type (e.g., 'regional', 'juvenil', 'futbol-base')."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/matchData/{matchDataId}",
-        "definition": {
-          "entityName": "MatchData",
-          "schema": {
-            "$ref": "#/backend/entities/MatchData"
-          },
-          "description": "Collection storing specific details of football matches provided by a user. Each document includes denormalized 'userId' for authorization independence, allowing direct ownership checks in security rules.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who owns this match data."
-            },
-            {
-              "name": "matchDataId",
-              "description": "The unique identifier for a specific set of match data."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/backgroundImages/{backgroundImgId}",
-        "definition": {
-          "entityName": "BackgroundImage",
-          "schema": {
-            "$ref": "#/backend/entities/BackgroundImage"
-          },
-          "description": "Collection storing information about background images uploaded by users. Each document includes denormalized 'userId' for authorization independence, ensuring users only access their own images.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who uploaded this background image."
-            },
-            {
-              "name": "backgroundImgId",
-              "description": "The unique identifier for a specific background image."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/sponsors/{sponsorId}",
-        "definition": {
-          "entityName": "Sponsor",
-          "schema": {
-            "$ref": "#/backend/entities/Sponsor"
-          },
-          "description": "Collection storing details about sponsor logos uploaded by users. Each document includes denormalized 'userId' for authorization independence, ensuring users only manage their own sponsors.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who uploaded this sponsor logo."
-            },
-            {
-              "name": "sponsorId",
-              "description": "The unique identifier for a specific sponsor logo."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/generatedPosters/{generatedPosterId}",
-        "definition": {
-          "entityName": "GeneratedPoster",
-          "schema": {
-            "$ref": "#/backend/entities/GeneratedPoster"
-          },
-          "description": "Collection storing metadata for fully generated football posters. Each document includes denormalized 'userId' for authorization independence, ensuring users only view and manage posters they generated.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who generated this poster."
-            },
-            {
-              "name": "generatedPosterId",
-              "description": "The unique identifier for a specific generated poster."
+              "description": "Unique identifier for a specific poster type."
             }
           ]
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed following a strong emphasis on Authorization Independence and QAP (Query as Policy) compliance, ensuring robust security rules and efficient data access. \n\n1.  **Authorization Independence (Denormalization):** For all user-owned entities (MatchData, BackgroundImage, Sponsor, GeneratedPoster), the owning `userId` is explicitly stored within each document. This denormalization means that security rules do not need to perform expensive `get()` operations to check ownership by looking at a parent document. Instead, rules can directly verify `request.auth.uid == resource.data.userId`, making them atomic, performant, and easier to debug. For instance, when creating a new `MatchData` document, the rule only needs to check that `request.auth.uid` matches the `userId` in the `request.resource.data`, without needing to read any user profile or parent document.\n\n2.  **QAPs (Structural Segregation and Path-Based Ownership):** All user-specific data is segregated into subcollections directly under a user's document path (e.g., `/users/{userId}/matchData`). This path-based ownership is crucial for QAPs. When a user queries for their data (e.g., a list of their `matchData`), the query naturally targets `/users/{request.auth.uid}/matchData`. Firestore security rules can then easily ensure that `request.auth.uid` matches the `{userId}` wildcard in the path, effectively acting as a filter on the server-side. This prevents users from accidentally or maliciously listing data belonging to other users, as the structure itself enforces the security policy. \n\n3.  **Structural Segregation:** Global configuration data like `PosterType` is kept in a top-level collection (`/posterTypes`) with a distinct security posture (e.g., public read, admin write). User-specific data is strictly siloed under `/users/{userId}/...` collections, ensuring that different access requirements are handled by different parts of the database structure, simplifying rules. Each collection under a user path (`matchData`, `backgroundImages`, `sponsors`, `generatedPosters`) maintains a homogeneous security posture: read/write by the owner `userId`.\n\n4.  **Clarity of Intent and Predictability:** Wildcards are semantically named (e.g., `{userId}`, `{posterTypeId}`). The `status` field in `GeneratedPoster` explicitly models the state. This makes the database structure intuitive and the intent behind access patterns clear.\n\nThis design ensures that security rules are simple, highly performant, and robust against common vulnerabilities, as authorization logic is deeply embedded in the data structure itself rather than relying on complex rule logic or cross-document lookups."
+    ]
   }
 }
