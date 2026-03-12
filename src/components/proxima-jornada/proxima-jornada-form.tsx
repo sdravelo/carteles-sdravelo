@@ -73,6 +73,7 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
       if (result.success && result.data) {
         const d = result.data;
         form.setValue('rivalName', d.rival.toUpperCase());
+        form.setValue('raveloName', "S.D. RAVELO"); // Valor sugerido tras análisis
         form.setValue('isAway', d.isAway);
         form.setValue('day', d.day.toUpperCase());
         form.setValue('date', d.date.toUpperCase());
@@ -182,6 +183,13 @@ export function ProximaJornadaForm({ setBackgroundImage }: ProximaJornadaFormPro
             />
 
             <div className="grid grid-cols-2 gap-4">
+              <FormField control={form.control} name="raveloName" render={({ field }) => (
+                <FormItem className="col-span-2">
+                  <FormLabel className="text-[10px] uppercase font-bold text-primary">Nombre Equipo Ravelo</FormLabel>
+                  <FormControl><Input {...field} className="font-bold text-lg border-primary/20" placeholder="S.D. RAVELO" /></FormControl>
+                </FormItem>
+              )} />
+
               <FormField control={form.control} name="rivalName" render={({ field }) => (
                 <FormItem className="col-span-2">
                   <FormLabel className="text-[10px] uppercase font-bold">Nombre del Rival</FormLabel>

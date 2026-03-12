@@ -12,9 +12,10 @@ import { Card } from '@/components/ui/card';
 const posterSchema = z.object({
   day: z.string().default(''),
   date: z.string().default(''),
-  field: z.string().default('RAVELO'),
+  field: z.string().default(''),
   matchday: z.string().default(''),
   time: z.string().default(''),
+  raveloName: z.string().default(''),
   rivalName: z.string().default(''),
   rivalLogo: z.string().nullable().default(null),
   isAway: z.boolean().default(false),
@@ -31,9 +32,10 @@ export function ProximaJornadaEditor() {
     defaultValues: {
       day: '',
       date: '',
-      field: 'RAVELO',
+      field: '',
       matchday: '',
       time: '',
+      raveloName: '',
       rivalName: '',
       isAway: false,
       rivalLogo: null,

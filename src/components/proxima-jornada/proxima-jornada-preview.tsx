@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRef, useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ interface ProximaJornadaPreviewProps {
 const CANVAS_WIDTH = 1080;
 const CANVAS_HEIGHT = 1350;
 
-// COORDENADAS FIJAS FASE 1
+// COORDENADAS FIJAS EXACTAS
 const COORDS = {
   TOP: { x: 540, y: 360 },
   TIME: { x: 310, y: 790 },
@@ -27,13 +28,17 @@ const FONTS = {
   NAME: '900 38px "Arial Black", Impact, sans-serif',
 };
 
+function hasValue(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
 function drawCenteredText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string) {
-  if (!text || !String(text).trim()) return;
+  if (!hasValue(text)) return;
   ctx.font = font;
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(String(text).trim().toUpperCase(), x, y);
+  ctx.fillText(text.trim().toUpperCase(), x, y);
 }
 
 export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaPreviewProps) {
@@ -67,40 +72,42 @@ export function ProximaJornadaPreview({ data, backgroundImage }: ProximaJornadaP
         ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
         ctx.drawImage(bgImg, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-        // 2. CONSTRUIR FRANJA AMARILLA
+        // 2. CONSTRUIR FRANJA AMARILLA (Solo si hay datos mínimos)
         const topParts = [];
         const day = (data.day || "").trim();
         const date = (data.date || "").trim();
         const field = (data.field || "").trim();
         const matchday = (data.matchday || "").trim();
 
-        if (day && date) topParts.push(`${day} ${date}`);
-        else if (day) topParts.push(day);
-        else if (date) topParts.push(date);
+        if (hasValue(day) && hasValue(date)) topParts.push(`${day} ${date}`);
+        else if (hasValue(day)) topParts.push(day);
+        else if (hasValue(date)) topParts.push(date);
         
-        if (field) topParts.push(field);
-        if (matchday) topParts.push(matchday);
+        if (hasValue(field)) topParts.push(field);
+        if (hasValue(matchday)) topParts.push(matchday);
         
         const topLine = topParts.join("   ");
 
-        // 3. RENDERIZADO DE TEXTOS FASE 1
+        // 3. RENDERIZADO CONDICIONAL (Fase 1: Solo textos con valor real)
         
-        // Franja Amarilla
-        if (topLine.trim()) {
+        // Franja Amarilla (Requiere al menos día+fecha o campo)
+        const shouldDrawTopLine = (hasValue(day) && hasValue(date)) || hasValue(field);
+        if (shouldDrawTopLine && topLine.trim()) {
           drawCenteredText(ctx, topLine, COORDS.TOP.x, COORDS.TOP.y, FONTS.TOP, "#111111");
         }
 
-        // Nombre Ravelo (Fijo Izquierda Fase 1)
-        drawCenteredText(ctx, "S.D. RAVELO", COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
-
-        // Hora (Caja Azul)
-        if (data.time && data.time.trim()) {
-          drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
+        // Nombres de equipos
+        if (hasValue(data.raveloName)) {
+           drawCenteredText(ctx, data.raveloName, COORDS.LEFT_NAME.x, COORDS.LEFT_NAME.y, FONTS.NAME, "#111111");
         }
 
-        // Nombre Rival (Fijo Derecha Fase 1)
-        if (data.rivalName && data.rivalName.trim()) {
-          drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
+        if (hasValue(data.rivalName)) {
+           drawCenteredText(ctx, data.rivalName, COORDS.RIGHT_NAME.x, COORDS.RIGHT_NAME.y, FONTS.NAME, "#111111");
+        }
+
+        // Hora (Caja Azul)
+        if (hasValue(data.time)) {
+          drawCenteredText(ctx, data.time, COORDS.TIME.x, COORDS.TIME.y, FONTS.TIME, "#FFFFFF");
         }
 
         if (isMounted) setImageLoaded(true);

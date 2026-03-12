@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useFormContext, useFieldArray } from 'react-hook-form';
 import { FutbolBaseFormData, EQUIPOS_BASE } from './futbol-base-editor';
 import { processFutbolBaseImage } from '@/app/actions';
@@ -9,11 +10,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, ImageIcon, BadgeCheck } from 'lucide-react';
+import { Loader2, ImageIcon, BadgeCheck, Library, Upload } from 'lucide-react';
 import ImageUpload from '../poster/image-upload';
 import { Label } from '@/components/ui/label';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useStorage } from '@/firebase';
+import { ref, listAll, getDownloadURL } from 'firebase/storage';
+import Image from 'next/image';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface FutbolBaseFormProps {
   setBackgroundImage: (url: string | null) => void;
@@ -26,8 +32,36 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
     name: "matches"
   });
   const { toast } = useToast();
+  const storage = useStorage();
+
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [galleryImages, setGalleryImages] = useState<{name: string, url: string}[]>([]);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(false);
+
+  const loadGallery = useCallback(async () => {
+    if (!storage) return;
+    setIsLoadingGallery(true);
+    try {
+      const rootRef = ref(storage, "");
+      const result = await listAll(rootRef);
+      const images = await Promise.all(
+        result.items.map(async (item) => ({
+          name: item.name,
+          url: await getDownloadURL(item)
+        }))
+      );
+      setGalleryImages(images);
+    } catch (error) {
+      console.error("Error loading gallery for Futbol Base:", error);
+    } finally {
+      setIsLoadingGallery(false);
+    }
+  }, [storage]);
+
+  useEffect(() => {
+    loadGallery();
+  }, [loadGallery]);
 
   const handleImageFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -55,9 +89,7 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
       if (result.success && result.data) {
         const aiMatches = result.data;
         
-        // Emparejamiento por IA a los 6 equipos fijos
         const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
-          // Buscar en los resultados de IA si hay algo que coincida exactamente con el teamName asignado por la IA
           const match = aiMatches.find(m => m.teamName === fixedTeam);
 
           if (match && !match.rest) {
@@ -72,7 +104,6 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
             };
           }
 
-          // Si no se encuentra el equipo o la IA marcó descanso
           return {
             teamName: fixedTeam,
             rival: '',
@@ -107,11 +138,51 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
           <span className="bg-primary text-primary-foreground w-6 h-6 rounded-full flex items-center justify-center text-xs">1</span>
           Subir fondo del cartel
         </h2>
-        <Card className="border-2 border-dashed">
-          <CardContent className="pt-6">
-            <ImageUpload onUpload={setBackgroundImage} />
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="gallery" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="gallery" className="flex gap-2 font-bold uppercase text-[10px]"><Library className="w-3 h-3" /> Galería</TabsTrigger>
+            <TabsTrigger value="upload" className="flex gap-2 font-bold uppercase text-[10px]"><Upload className="w-3 h-3" /> Subir</TabsTrigger>
+          </TabsList>
+          <TabsContent value="gallery" className="pt-4">
+            <Card>
+              <CardContent className="pt-6">
+                {isLoadingGallery ? (
+                  <div className="flex justify-center py-8"><Loader2 className="animate-spin text-primary" /></div>
+                ) : galleryImages.length > 0 ? (
+                  <ScrollArea className="h-64 rounded-md border p-2 bg-muted/20">
+                    <div className="grid grid-cols-2 gap-2">
+                      {galleryImages.map((img) => (
+                        <button
+                          key={img.url}
+                          type="button"
+                          onClick={() => {
+                            setBackgroundImage(img.url);
+                            toast({ title: "Fondo seleccionado" });
+                          }}
+                          className="relative aspect-[4/5] rounded-md overflow-hidden border-2 border-transparent hover:border-primary transition-all shadow-sm"
+                        >
+                          <Image src={img.url} alt={img.name} fill className="object-cover" unoptimized />
+                        </button>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                ) : (
+                  <p className="text-center text-[10px] text-muted-foreground py-8 uppercase font-bold italic">No hay imágenes en la galería.</p>
+                )}
+                <Button variant="outline" size="sm" className="w-full mt-4 font-bold uppercase text-[10px]" onClick={loadGallery}>
+                  Actualizar Repositorio
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value="upload" className="pt-4">
+            <Card>
+              <CardContent className="pt-6">
+                <ImageUpload onUpload={(url) => setBackgroundImage(url as string)} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </section>
 
       <section className="space-y-4">
