@@ -1,0 +1,25 @@
+
+{
+  "entities": {
+    "PosterTemplate": {
+      "title": "PosterTemplate",
+      "description": "Plantillas de fondo para los carteles.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["senior-juvenil", "senior-regional"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/templates/{templateId}": {
+      "schema": "PosterTemplate",
+      "description": "Almacena metadatos de las plantillas de posters."
+    }
+  }
+}
