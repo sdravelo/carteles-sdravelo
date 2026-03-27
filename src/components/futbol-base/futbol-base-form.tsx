@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useFormContext, useFieldArray } from 'react-hook-form';
 import { FutbolBaseFormData, EQUIPOS_BASE } from './futbol-base-editor';
-import { processFutbolBaseImage } from '@/app/actions';
+import { processFutbolBaseImage, processFutbolBasePDFFromClient } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent } from '@/components/ui/card';
 import { FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
@@ -73,8 +73,8 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
   const handleAIProcess = async () => {
     if (!imageFile) {
       toast({
-        title: 'No se ha seleccionado una imagen',
-        description: 'Por favor, elige una imagen con los partidos para procesar.',
+        title: 'No se ha seleccionado un archivo',
+        description: 'Por favor, elige una imagen o PDF con los partidos para procesar.',
         variant: 'destructive',
       });
       return;
@@ -84,50 +84,157 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
     const reader = new FileReader();
     reader.readAsDataURL(imageFile);
     reader.onload = async () => {
-      const imageDataUri = reader.result as string;
-      const result = await processFutbolBaseImage({ imageDataUri });
-      if (result.success && result.data) {
-        const aiMatches = result.data;
+      try {
+        const fileDataUri = reader.result as string;
         
-        const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
-          const match = aiMatches.find(m => m.teamName === fixedTeam);
+        // Detectar tipo de archivo
+        const isPDF = fileDataUri.startsWith('data:application/pdf;base64,');
+        const isImage = /^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(fileDataUri);
+        
+        if (!isPDF && !isImage) {
+          toast({
+            title: 'Formato no soportado',
+            description: 'Use PNG, JPG o PDF.',
+            variant: 'destructive',
+          });
+          setIsProcessingImage(false);
+          return;
+        }
 
-          if (match && !match.rest) {
+        // Si es imagen, usar flujo existente
+        if (isImage) {
+          console.log('[CLIENTE] Detectado archivo de imagen');
+          const result = await processFutbolBaseImage({ imageDataUri: fileDataUri });
+          if (result.success && result.data) {
+            const aiMatches = result.data;
+            
+            const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
+              const match = aiMatches.find(m => m.teamName === fixedTeam);
+
+              if (match && !match.rest) {
+                return {
+                  teamName: fixedTeam,
+                  rival: match.rival || '',
+                  day: match.day || '',
+                  date: match.date || '',
+                  time: match.time || '',
+                  field: match.field || '',
+                  rest: false,
+                };
+              }
+
+              return {
+                teamName: fixedTeam,
+                rival: '',
+                day: '',
+                date: '',
+                time: '',
+                field: '',
+                rest: true,
+              };
+            });
+
+            form.setValue('matches', updatedMatches);
+            toast({
+              title: 'Datos Procesados',
+              description: 'Se han filtrado las categorías base y emparejado los partidos correctamente.',
+            });
+          } else {
+            toast({
+              title: 'Error de Procesamiento',
+              description: result.error,
+              variant: 'destructive',
+            });
+          }
+          setIsProcessingImage(false);
+          return;
+        }
+
+        // Si es PDF, procesarlo en cliente primero
+        console.log('[CLIENTE] Detectado archivo PDF. Iniciando procesamiento en cliente...');
+        
+        const { processPDFFile } = await import('@/lib/pdf-utils');
+        
+        let pdfContent;
+        try {
+          pdfContent = await processPDFFile(imageFile);
+        } catch (pdfError) {
+          const errorMsg = pdfError instanceof Error ? pdfError.message : 'Error desconocido';
+          console.error('[CLIENTE] Error al procesar PDF:', errorMsg);
+          toast({
+            title: 'Error al leer PDF',
+            description: 'No se pudo leer el archivo PDF.',
+            variant: 'destructive',
+          });
+          setIsProcessingImage(false);
+          return;
+        }
+
+        // Mostrar logs
+        pdfContent.logs.forEach((log: string) => console.log(log));
+
+        console.log('[CLIENTE] PDF procesado en cliente, enviando al servidor...');
+
+        // Enviar al servidor con datos ya procesados
+        const result = await processFutbolBasePDFFromClient({
+          type: pdfContent.type,
+          content: pdfContent.content,
+          pdfText: pdfContent.textExtracted,
+          logs: pdfContent.logs,
+        });
+
+        if (result.success && result.data) {
+          const aiMatches = result.data;
+          
+          const updatedMatches = EQUIPOS_BASE.map((fixedTeam) => {
+            const match = aiMatches.find(m => m.teamName === fixedTeam);
+
+            if (match && !match.rest) {
+              return {
+                teamName: fixedTeam,
+                rival: match.rival || '',
+                day: match.day || '',
+                date: match.date || '',
+                time: match.time || '',
+                field: match.field || '',
+                rest: false,
+              };
+            }
+
             return {
               teamName: fixedTeam,
-              rival: match.rival || '',
-              day: match.day || '',
-              date: match.date || '',
-              time: match.time || '',
-              field: match.field || '',
-              rest: false,
+              rival: '',
+              day: '',
+              date: '',
+              time: '',
+              field: '',
+              rest: true,
             };
-          }
+          });
 
-          return {
-            teamName: fixedTeam,
-            rival: '',
-            day: '',
-            date: '',
-            time: '',
-            field: '',
-            rest: true,
-          };
-        });
-
-        form.setValue('matches', updatedMatches);
+          form.setValue('matches', updatedMatches);
+          toast({
+            title: 'Datos Procesados',
+            description: 'Se han filtrado las categorías base y emparejado los partidos correctamente.',
+          });
+        } else {
+          toast({
+            title: 'Error de Procesamiento',
+            description: result.error,
+            variant: 'destructive',
+          });
+        }
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Error desconocido';
+        console.error('[CLIENTE] Error inesperado:', errorMsg);
         toast({
-          title: 'Datos Procesados',
-          description: 'Se han filtrado las categorías base y emparejado los partidos correctamente.',
-        });
-      } else {
-        toast({
-          title: 'Error de Procesamiento',
-          description: result.error,
+          title: 'Error inesperado',
+          description: 'Ocurrió un error al procesar el archivo.',
           variant: 'destructive',
         });
+      } finally {
+        setIsProcessingImage(false);
       }
-      setIsProcessingImage(false);
     };
   };
 
@@ -193,8 +300,8 @@ export function FutbolBaseForm({ setBackgroundImage }: FutbolBaseFormProps) {
         <Card>
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="base-image" className="text-sm font-medium">Captura de pantalla de la web</Label>
-              <Input id="base-image" type="file" accept="image/*" onChange={handleImageFileChange} className="cursor-pointer" />
+              <Label htmlFor="base-image" className="text-sm font-medium">Imagen o PDF de la jornada</Label>
+              <Input id="base-image" type="file" accept="image/*,.pdf" onChange={handleImageFileChange} className="cursor-pointer" />
             </div>
             <Button 
               type="button" 
